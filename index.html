@@ -1723,11 +1723,20 @@
         return { text: nextDate.slice(5).replace('-', '/'), cls: '' };
       }
 
-      const DEFAULT_REPORT_TEMPLATE = [
+      const LEGACY_REPORT_TEMPLATE = [
         '[{연}년 {월}월 봉사 보고]',
         '봉사 시간 | {봉사시간} 시간',
         '성서 연구 | {성서연구} 건',
         '자원 봉사 | {자원봉사} ({자원봉사괄호}) 시간'
+      ].join('\n');
+
+      const DEFAULT_REPORT_TEMPLATE = [
+        '{연}년 {월}월 봉사 보고',
+        '이름 : {이름}',
+        '',
+        '• 봉사 시간 : {봉사시간}시간',
+        '• 성서 연구 : {성서연구}건',
+        '• 자원 봉사 : {자원봉사} ({자원봉사괄호})시간'
       ].join('\n');
 
       function pad2(n) {
@@ -1736,7 +1745,11 @@
 
       function getReportTemplate() {
         const saved = safeGet('fs_report_template', null);
-        return (typeof saved === 'string' && saved.trim()) ? saved : DEFAULT_REPORT_TEMPLATE;
+        if (typeof saved === 'string' && saved.trim()) {
+          if (saved.trim() === LEGACY_REPORT_TEMPLATE) return DEFAULT_REPORT_TEMPLATE;
+          return saved;
+        }
+        return DEFAULT_REPORT_TEMPLATE;
       }
 
       // ---------- Report text builder ----------
