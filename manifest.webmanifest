@@ -1,6 +1,6 @@
 {
-  "name": "봉사 보고",
-  "short_name": "봉사 보고",
+  "name": "JW Ministry",
+  "short_name": "JW Ministry",
   "description": "봉사 시간 타이머, 재방문·성서 연구 관리, 월별 보고 문구 정리",
   "start_url": "./",
   "scope": "./",
