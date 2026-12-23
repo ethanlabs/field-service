@@ -1403,7 +1403,7 @@
       </div>
       <p class="hint-line" style="margin-top:0; margin-bottom:14px; line-height:1.6;">
         사용 가능한 변수:<br>
-        {연} {월} {봉사시간} {봉사시간2} {성서연구} {성서연구2} {자원봉사} {자원봉사괄호} {비고} {이름} {구분} {참여}
+        {연} {월} {봉사시간} {봉사시간2} {성서연구} {성서연구2} {자원봉사} {자원봉사괄호} {비고} {이름} {구분} {참여} {참여체크}
       </p>
       <div class="btn-row">
         <button class="btn compact" id="templateResetBtn" type="button">기본값 복원</button>
@@ -1446,6 +1446,21 @@
       </div>
       <div class="btn-row" style="margin-top:16px;">
         <button class="btn primary" id="settingsSaveBtn">저장</button>
+      </div>
+      <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--line);">
+        <div style="font-size:13px; font-weight:600; color:var(--quiet); margin-bottom:10px;">데이터 백업 · 복원</div>
+        <div class="btn-row">
+          <button class="btn compact" id="backupExportBtn" type="button" style="flex:1;">백업 저장</button>
+          <button class="btn compact" id="backupImportBtn" type="button" style="flex:1;">백업 불러오기</button>
+        </div>
+        <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none;">
+        <div class="confirm-bar" id="backupConfirmBar" style="margin-top:10px;">
+          <span id="backupConfirmText" style="color:var(--text);">백업을 복원할까요?</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn compact" id="backupCancelBtn" type="button">취소</button>
+            <button class="btn primary compact" id="backupApplyBtn" type="button">복원</button>
+          </div>
+        </div>
       </div>
       <p style="text-align:center; font-size:12px; color:var(--faint); margin-top:14px;">제작 · 전윤상</p>
     </div>
@@ -2395,6 +2410,125 @@
         closeOverlay('settingsOverlay');
         showToast('설정을 저장했어요');
         render();
+      });
+
+      // Backup / Restore controls
+      let pendingBackupData = null;
+
+      function collectBackupData() {
+        const data = {};
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('fs_')) {
+              const raw = localStorage.getItem(k);
+              if (raw !== null) data[k] = raw;
+            }
+          }
+        } catch (e) {}
+        return data;
+      }
+
+      document.getElementById('backupExportBtn').addEventListener('click', async () => {
+        const data = collectBackupData();
+        const count = Object.keys(data).length;
+        if (count === 0) {
+          showToast('저장된 기록이 아직 없어요');
+          return;
+        }
+        const now = new Date();
+        const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const fileName = `JW-Ministry-백업-${stamp}.json`;
+        const payload = JSON.stringify({
+          app: 'jw-ministry',
+          version: 1,
+          exportedAt: now.toISOString(),
+          data
+        }, null, 2);
+
+        const blob = new Blob([payload], { type: 'application/json' });
+        try {
+          const file = new File([blob], fileName, { type: 'application/json' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: fileName });
+            showToast('백업 파일을 내보냈어요');
+            return;
+          }
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+        try {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('백업 파일을 저장했어요');
+        } catch (e) {
+          showToast('파일 저장을 지원하지 않는 환경이에요');
+        }
+      });
+
+      document.getElementById('backupImportBtn').addEventListener('click', () => {
+        document.getElementById('backupConfirmBar').classList.remove('open');
+        const input = document.getElementById('backupFileInput');
+        input.value = '';
+        input.click();
+      });
+
+      document.getElementById('backupFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const data = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+            const keys = Object.keys(data || {}).filter(k => k.startsWith('fs_'));
+            if (keys.length === 0) {
+              showToast('올바른 JW Ministry 백업 파일이 아니에요');
+              return;
+            }
+            const logCount = keys.filter(k => k.startsWith('fs_log:')).length;
+            pendingBackupData = {};
+            keys.forEach(k => {
+              const v = data[k];
+              pendingBackupData[k] = typeof v === 'string' ? v : JSON.stringify(v);
+            });
+            document.getElementById('backupConfirmText').textContent = `시간 기록 ${logCount}건 포함 (총 ${keys.length}개 항목) 복원할까요?`;
+            document.getElementById('backupConfirmBar').classList.add('open');
+          } catch (err) {
+            showToast('백업 파일을 읽을 수 없어요');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('backupCancelBtn').addEventListener('click', () => {
+        pendingBackupData = null;
+        document.getElementById('backupConfirmBar').classList.remove('open');
+      });
+
+      document.getElementById('backupApplyBtn').addEventListener('click', () => {
+        if (!pendingBackupData) return;
+        let restored = 0;
+        try {
+          Object.keys(pendingBackupData).forEach(k => {
+            if (k.startsWith('fs_')) {
+              localStorage.setItem(k, pendingBackupData[k]);
+              restored++;
+            }
+          });
+        } catch (e) {}
+        pendingBackupData = null;
+        document.getElementById('backupConfirmBar').classList.remove('open');
+        closeOverlay('settingsOverlay');
+        syncTimerInterval();
+        render();
+        showToast(`${restored}개 항목을 복원했어요`);
       });
 
       // Restore tab (device-local sessionStorage)
