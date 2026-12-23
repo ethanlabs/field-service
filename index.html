@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0F3D3E">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="봉사 보고">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -109,7 +109,7 @@
     .app {
       max-width: 960px;
       margin: 0 auto;
-      padding: 12px 16px calc(var(--tab-h) + 28px + env(safe-area-inset-bottom));
+      padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(var(--tab-h) + 28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
     }
 
     /* Header */
@@ -169,9 +169,9 @@
         align-items: start;
       }
       .app {
-        padding-top: 20px;
-        padding-left: 24px;
-        padding-right: 24px;
+        padding-top: calc(20px + env(safe-area-inset-top));
+        padding-left: calc(24px + env(safe-area-inset-left));
+        padding-right: calc(24px + env(safe-area-inset-right));
       }
     }
 
