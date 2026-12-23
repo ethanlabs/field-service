@@ -1,0 +1,2366 @@
+<!DOCTYPE html>
+<html data-wide lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="author" content="전윤상">
+  <title>봉사 보고</title>
+  <meta name="theme-color" content="#0F3D3E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="봉사 보고">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    :root {
+      --ground: #F6F7F9;
+      --card: #FFFFFF;
+      --fill: #F3F4F6;
+      --fill-hover: #E9EBEF;
+      --text: #111214;
+      --quiet: #6B7078;
+      --faint: #9AA0A8;
+      --key: #111214;
+      --on-key: #FFFFFF;
+      --green: #16A34A;
+      --green-soft: rgb(22 163 74 / .12);
+      --amber: #D97706;
+      --amber-soft: rgb(217 119 6 / .12);
+      --red: #DC2626;
+      --red-soft: rgb(220 38 38 / .12);
+      --blue: #2563EB;
+      --blue-soft: rgb(37 99 235 / .12);
+      --shadow: 0 8px 28px rgb(0 0 0 / .14);
+      --radius-card: 20px;
+      --radius-part: 12px;
+      --tab-h: 64px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ground: #101114;
+        --card: #1B1D22;
+        --fill: rgb(255 255 255 / .08);
+        --fill-hover: rgb(255 255 255 / .13);
+        --text: #F4F5F7;
+        --quiet: #B6BAC4;
+        --faint: #7E8490;
+        --key: #F4F5F7;
+        --on-key: #111214;
+        --green: #4ADE80;
+        --green-soft: rgb(74 222 128 / .16);
+        --amber: #FBBF24;
+        --amber-soft: rgb(251 191 36 / .16);
+        --red: #F87171;
+        --red-soft: rgb(248 113 113 / .16);
+        --blue: #60A5FA;
+        --blue-soft: rgb(96 165 250 / .16);
+        --shadow: 0 10px 32px rgb(0 0 0 / .45);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+    }
+
+    body {
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: 0;
+      background: none;
+      cursor: pointer;
+      min-height: 44px;
+      transition: transform 120ms ease-out, opacity 120ms ease-out, background-color 120ms ease-out;
+    }
+
+    button:active {
+      transform: scale(.97);
+    }
+
+    .glyph {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 16px calc(var(--tab-h) + 28px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      min-height: 44px;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .month-label {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      background: transparent;
+    }
+
+    .icon-btn.filled {
+      background: var(--card);
+    }
+
+    .icon-btn:active {
+      background: var(--fill);
+    }
+
+    /* Grid for wide screens */
+    .home-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 760px) {
+      .home-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: start;
+      }
+      .app {
+        padding-top: 20px;
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius-card);
+      padding: 18px;
+      min-width: 0;
+    }
+
+    /* Hero card with backdrop */
+    .hero {
+      background: linear-gradient(135deg, #0F3D3E 0%, #164E63 52%, #111827 100%);
+      border-radius: var(--radius-card);
+      padding: 20px;
+      color: #FFFFFF;
+      overflow: hidden;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .hero-role {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgb(255 255 255 / .14);
+      color: #FFFFFF;
+    }
+
+    .hero-status {
+      font-size: 12px;
+      color: rgb(255 255 255 / .78);
+    }
+
+    .hero-main {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .hero-figure {
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+    }
+
+    .hero-unit {
+      font-size: 20px;
+      font-weight: 600;
+      color: rgb(255 255 255 / .76);
+      margin-right: 4px;
+    }
+
+    .hero-sub {
+      font-size: 13px;
+      color: rgb(255 255 255 / .74);
+      margin-bottom: 14px;
+      min-height: 18px;
+    }
+
+    .hero-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgb(255 255 255 / .22);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .hero-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #FFFFFF;
+      transition: width 200ms ease-out;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .hero-stat {
+      background: rgb(255 255 255 / .12);
+      border-radius: var(--radius-part);
+      padding: 10px 10px;
+      text-align: left;
+      color: #FFFFFF;
+    }
+
+    .hero-stat-label {
+      font-size: 12px;
+      color: rgb(255 255 255 / .74);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .hero-stat-val {
+      font-size: 16px;
+      font-weight: 700;
+      display: block;
+    }
+
+    .hero-carry {
+      margin-top: 12px;
+      font-size: 12px;
+      color: rgb(255 255 255 / .76);
+    }
+
+    /* Timer */
+    .timer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .timer-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--quiet);
+    }
+
+    .timer-badge.live {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .timer-clock {
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-align: center;
+      padding: 12px 0 16px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      flex: 1;
+      min-height: 46px;
+      padding: 0 16px;
+      border-radius: var(--radius-part);
+      font-size: 15px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--fill);
+      color: var(--text);
+    }
+
+    .btn:hover {
+      background: var(--fill-hover);
+    }
+
+    .btn.primary {
+      background: var(--key);
+      color: var(--on-key);
+    }
+
+    .btn.primary:hover {
+      opacity: .9;
+    }
+
+    .btn.danger {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .btn.compact {
+      flex: 0 0 auto;
+      min-height: 44px;
+      padding: 0 14px;
+      font-size: 14px;
+    }
+
+    /* Quick actions */
+    .quick-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .quick-btn {
+      background: var(--card);
+      border-radius: var(--radius-card);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 52px;
+    }
+
+    /* Lists */
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .text-btn {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--quiet);
+      padding: 0 6px;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 10px;
+      border-radius: var(--radius-part);
+      text-align: left;
+      min-height: 54px;
+    }
+
+    .row:active {
+      background: var(--fill);
+    }
+
+    .row-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .row-title {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .row-sub {
+      font-size: 13px;
+      color: var(--quiet);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .row-val {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .row-meta {
+      font-size: 12px;
+      color: var(--quiet);
+      margin-top: 2px;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--quiet);
+      white-space: nowrap;
+    }
+
+    .tag.study {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .tag.due {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .tag.overdue {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .tag.done {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .empty {
+      padding: 22px 10px;
+      text-align: center;
+      color: var(--quiet);
+      font-size: 14px;
+    }
+
+    /* Filter chips */
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      margin-bottom: 12px;
+      min-width: 0;
+      scrollbar-width: none;
+    }
+
+    .chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      padding: 0 14px;
+      min-height: 40px;
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--quiet);
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chip.active {
+      background: var(--key);
+      color: var(--on-key);
+    }
+
+    /* Summary strip on logs */
+    .sum-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 420px) {
+      .sum-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .sum-tile {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+
+    .sum-label {
+      font-size: 12px;
+      color: var(--quiet);
+      display: block;
+    }
+
+    .sum-val {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 2px;
+      display: block;
+    }
+
+    /* Group date header */
+    .date-head {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--quiet);
+      padding: 10px 10px 4px;
+    }
+
+    /* Report sheet style */
+    .report-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 760px) {
+      .report-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: start;
+      }
+    }
+
+    .form-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+    }
+
+    .form-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .form-hint {
+      font-size: 12px;
+      color: var(--quiet);
+      display: block;
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    .check-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 1.5px solid var(--quiet);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      color: transparent;
+      flex-shrink: 0;
+      padding: 0;
+      min-height: 26px;
+    }
+
+    .check-btn.checked {
+      background: var(--key);
+      border-color: var(--key);
+      color: var(--on-key);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--fill);
+      border-radius: 999px;
+      padding: 4px;
+    }
+
+    .stepper button {
+      width: 36px;
+      height: 36px;
+      min-height: 36px;
+      border-radius: 999px;
+      background: var(--card);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stepper span {
+      min-width: 28px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .preview-box {
+      background: var(--fill);
+      border-radius: var(--radius-part);
+      padding: 14px;
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      margin-bottom: 14px;
+    }
+
+    .prompt-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 46px;
+      border-radius: var(--radius-part);
+      background: var(--fill);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    /* Visit card actions */
+    .visit-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 0 10px 4px;
+    }
+
+    .mini-btn {
+      padding: 0 12px;
+      min-height: 36px;
+      border-radius: 999px;
+      background: var(--fill);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .mini-btn.primary {
+      background: var(--key);
+      color: var(--on-key);
+    }
+
+    /* Tab bar */
+    .tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--card);
+      padding: 6px 10px calc(8px + env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    .tabbar-inner {
+      width: 100%;
+      max-width: 560px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 48px;
+      border-radius: 12px;
+      color: var(--quiet);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .tab.active {
+      color: var(--text);
+      background: var(--fill);
+    }
+
+    /* Views */
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* Modal / Sheet */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgb(0 0 0 / .42);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    @media (min-width: 640px) {
+      .overlay {
+        align-items: center;
+        padding: 20px;
+      }
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--card);
+      border-radius: 24px 24px 0 0;
+      padding: 20px 18px calc(22px + env(safe-area-inset-bottom));
+      box-shadow: var(--shadow);
+    }
+
+    @media (min-width: 640px) {
+      .sheet {
+        border-radius: 24px;
+        padding-bottom: 22px;
+      }
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--quiet);
+      margin-bottom: 6px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--fill);
+      border: 0;
+      border-radius: var(--radius-part);
+      padding: 12px 14px;
+      font-size: 15px;
+      min-height: 46px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      box-shadow: 0 0 0 2px var(--key);
+    }
+
+    .textarea {
+      min-height: 78px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--fill);
+      padding: 4px;
+      border-radius: var(--radius-part);
+    }
+
+    .seg.two {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .seg button {
+      min-height: 40px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--quiet);
+    }
+
+    .seg button.active {
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .confirm-bar {
+      display: none;
+      background: var(--red-soft);
+      border-radius: var(--radius-part);
+      padding: 12px;
+      margin-top: 12px;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .confirm-bar.open {
+      display: flex;
+    }
+
+    .confirm-bar span {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--red);
+    }
+
+    /* Switch */
+    .switch {
+      width: 48px;
+      height: 28px;
+      min-height: 28px;
+      border-radius: 999px;
+      background: var(--fill-hover);
+      position: relative;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      transition: transform 160ms ease-out;
+    }
+
+    .switch.on {
+      background: var(--key);
+    }
+
+    .switch.on::after {
+      transform: translateX(20px);
+      background: var(--on-key);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--tab-h) + 18px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(12px);
+      background: #111214;
+      color: #FFFFFF;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease-out, transform 160ms ease-out;
+      z-index: 80;
+      white-space: nowrap;
+      box-shadow: var(--shadow);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .toast {
+        background: #F4F5F7;
+        color: #111214;
+      }
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hint-line {
+      font-size: 12px;
+      color: var(--quiet);
+      margin-top: 8px;
+    }
+
+    .visit-card-item {
+      border-radius: var(--radius-part);
+      padding-bottom: 6px;
+    }
+
+    .visit-card-item + .visit-card-item {
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="glyph-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="glyph-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="glyph-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="glyph-play" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5v13l10-6.5z"/></symbol>
+  <symbol id="glyph-pause" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="5" width="4.5" height="14" rx="1"/><rect x="13.5" y="5" width="4.5" height="14" rx="1"/></symbol>
+  <symbol id="glyph-rotate-ccw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="glyph-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="glyph-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></symbol>
+  <symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="glyph-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="glyph-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="glyph-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="glyph-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="glyph-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+</svg>
+  <div class="app">
+    <header class="topbar">
+      <div class="month-nav">
+        <button class="icon-btn" id="prevMonthBtn" aria-label="이전 달">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg>
+        </button>
+        <div class="month-label" id="monthLabel">2026년 12월</div>
+        <button class="icon-btn" id="nextMonthBtn" aria-label="다음 달">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+        </button>
+      </div>
+      <button class="icon-btn filled" id="settingsBtn" aria-label="설정">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-settings"></use></svg>
+      </button>
+    </header>
+
+    <!-- HOME VIEW -->
+    <section class="view active" id="view-home">
+      <div class="home-grid">
+        <div class="col-stack">
+          <div class="hero">
+            <div class="hero-top">
+              <span class="hero-role" id="heroRole">전도인</span>
+              <span class="hero-status" id="heroStatus">이번 달 기록</span>
+            </div>
+            <div class="hero-main">
+              <span class="hero-figure" id="heroHours">0</span><span class="hero-unit">시간</span>
+              <span class="hero-figure" id="heroMins">0</span><span class="hero-unit">분</span>
+            </div>
+            <div class="hero-sub" id="heroSub">목표를 설정하면 진행률을 보여 드려요</div>
+            <div class="hero-track" id="heroTrack" style="display:none;">
+              <div class="hero-fill" id="heroFill" style="width:0%"></div>
+            </div>
+            <div class="hero-stats">
+              <button class="hero-stat" data-go-tab="visits" data-filter="study">
+                <span class="hero-stat-label">성서 연구</span>
+                <span class="hero-stat-val" id="heroStudies">0건</span>
+              </button>
+              <button class="hero-stat" data-go-tab="visits" data-filter="rv">
+                <span class="hero-stat-label">재방문</span>
+                <span class="hero-stat-val" id="heroRvs">0건</span>
+              </button>
+              <button class="hero-stat" data-go-tab="logs">
+                <span class="hero-stat-label">자원 봉사</span>
+                <span class="hero-stat-val" id="heroCredit">0분</span>
+              </button>
+            </div>
+            <div class="hero-carry" id="heroCarry" style="display:none;"></div>
+          </div>
+
+          <div class="card">
+            <div class="timer-head">
+              <span class="section-title">봉사 타이머</span>
+              <span class="timer-badge" id="timerBadge">대기 중</span>
+            </div>
+            <div class="timer-clock" id="timerClock">00:00:00</div>
+            <div class="btn-row">
+              <button class="btn primary" id="timerToggleBtn">
+                <svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg>
+                <span id="timerToggleLabel">시작</span>
+              </button>
+              <button class="btn compact" id="timerSaveBtn" disabled>저장</button>
+              <button class="btn compact" id="timerResetBtn" aria-label="타이머 초기화" disabled>
+                <svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="quick-row">
+            <button class="quick-btn" id="quickAddLogBtn">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+              <span>시간 기록</span>
+            </button>
+            <button class="quick-btn" data-go-tab="report">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-check-circle"></use></svg>
+              <span>보고서 만들기</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="col-stack">
+          <div class="card">
+            <div class="card-head">
+              <span class="section-title">다가오는 재방문</span>
+              <button class="text-btn" data-go-tab="visits">
+                전체 보기
+                <svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+              </button>
+            </div>
+            <div class="list" id="upcomingVisitsList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="section-title">최근 기록</span>
+              <button class="text-btn" data-go-tab="logs">
+                전체 보기
+                <svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+              </button>
+            </div>
+            <div class="list" id="recentLogsList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOGS VIEW -->
+    <section class="view" id="view-logs">
+      <div class="sum-grid">
+        <div class="sum-tile">
+          <span class="sum-label">봉사 시간</span>
+          <span class="sum-val" id="logSumHours">0시간</span>
+        </div>
+        <div class="sum-tile">
+          <span class="sum-label">자원 봉사</span>
+          <span class="sum-val" id="logSumCredit">0시간</span>
+        </div>
+        <div class="sum-tile">
+          <span class="sum-label">재방문 합계</span>
+          <span class="sum-val" id="logSumRv">0회</span>
+        </div>
+        <div class="sum-tile">
+          <span class="sum-label">기록 수</span>
+          <span class="sum-val" id="logSumCount">0건</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="section-title">월간 봉사 기록</span>
+          <button class="btn primary compact" id="logsAddBtn">
+            <svg class="glyph" width="18" height="18" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+            <span>추가</span>
+          </button>
+        </div>
+        <div class="list" id="allLogsList"></div>
+      </div>
+    </section>
+
+    <!-- VISITS VIEW -->
+    <section class="view" id="view-visits">
+      <div class="chips" id="visitFilters">
+        <button class="chip active" data-vfilter="all">전체</button>
+        <button class="chip" data-vfilter="rv">재방문</button>
+        <button class="chip" data-vfilter="study">성서 연구</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="section-title">재방문 · 성서 연구</span>
+          <button class="btn primary compact" id="visitsAddBtn">
+            <svg class="glyph" width="18" height="18" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+            <span>추가</span>
+          </button>
+        </div>
+        <div class="list" id="allVisitsList"></div>
+      </div>
+    </section>
+
+    <!-- REPORT VIEW -->
+    <section class="view" id="view-report">
+      <div class="report-grid">
+        <div class="card">
+          <div class="card-head">
+            <span class="section-title">월별 봉사 보고</span>
+            <span class="tag" id="reportSentTag" style="display:none;">제출 완료</span>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <span class="form-label">봉사에 참여했음</span>
+              <span class="form-hint">S-4-KO 양식 기본 확인 항목</span>
+            </div>
+            <button class="check-btn" id="reportParticipatedBtn" aria-label="봉사에 참여했음">
+              <svg class="glyph" width="18" height="18" aria-hidden="true"><use href="#glyph-check"></use></svg>
+            </button>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <span class="form-label">성서 연구 수</span>
+              <span class="form-hint" id="reportStudyHint">목록의 성서 연구 수로 자동 집계</span>
+            </div>
+            <div class="stepper">
+              <button id="studyMinusBtn" aria-label="감소"><svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-minus"></use></svg></button>
+              <span id="reportStudyCount">0</span>
+              <button id="studyPlusBtn" aria-label="증가"><svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-plus"></use></svg></button>
+            </div>
+          </div>
+
+          <div class="form-row" id="reportHoursRow">
+            <div>
+              <span class="form-label">봉사 시간</span>
+              <span class="form-hint" id="reportHoursHint">기록에서 자동 집계</span>
+            </div>
+            <strong id="reportHoursVal">0시간</strong>
+          </div>
+
+          <div class="form-row" id="reportCreditRow">
+            <div>
+              <span class="form-label">자원 봉사 (보고 시간)</span>
+              <span class="form-hint" id="reportCreditHint">원하는 시간 직접 입력 (55시간 합산 기준)</span>
+            </div>
+            <div class="stepper">
+              <button id="creditMinusBtn" aria-label="감소"><svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-minus"></use></svg></button>
+              <span id="reportCreditVal">0</span>
+              <button id="creditPlusBtn" aria-label="증가"><svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-plus"></use></svg></button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <span class="form-label">전체 자원 봉사 시간</span>
+              <span class="form-hint" id="reportVolSubHint">괄호 () 안에 표시 · 기록에서 자동 집계</span>
+            </div>
+            <div class="stepper">
+              <button id="volSubMinusBtn" aria-label="감소"><svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-minus"></use></svg></button>
+              <span id="reportVolSubCount">0</span>
+              <button id="volSubPlusBtn" aria-label="증가"><svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-plus"></use></svg></button>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:10px;">
+            <label for="reportNoteInput">비고 (선택)</label>
+            <textarea class="textarea" id="reportNoteInput" placeholder="예: 이번 달에 보조 파이오니아로 참여했습니다."></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="section-title">보낼 문구</span>
+            <div style="display:flex; gap:4px; align-items:center;">
+              <button class="text-btn" id="openTemplateBtn" type="button">양식 수정</button>
+              <button class="text-btn" id="resetCustomTextBtn" type="button" style="display:none;">자동 복원</button>
+            </div>
+          </div>
+          <textarea class="textarea preview-box" id="reportPreview" rows="6" style="user-select:text; -webkit-user-select:text; width:100%; border:0; font-family:inherit; resize:vertical;"></textarea>
+          <div class="btn-row">
+            <button class="btn primary" id="copyReportBtn">문구 전체 선택</button>
+            <button class="btn" id="markSentBtn">제출 표시</button>
+          </div>
+<p class="hint-line">문구를 탭해서 바로 고칠 수 있어요. 길게 누르거나 전체 선택 후 복사해 붙여 넣으세요.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer style="text-align:center; font-size:12px; color:var(--faint); margin-top:20px;">
+      제작 · 전윤상
+    </footer>
+  </div>
+
+  <!-- Tab bar -->
+  <nav class="tabbar" aria-label="메뉴">
+    <div class="tabbar-inner">
+      <button class="tab active" data-tab="home">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-home"></use></svg>
+        <span>홈</span>
+      </button>
+      <button class="tab" data-tab="logs">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-clock"></use></svg>
+        <span>기록</span>
+      </button>
+      <button class="tab" data-tab="visits">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-user"></use></svg>
+        <span>재방문</span>
+      </button>
+      <button class="tab" data-tab="report">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-check-circle"></use></svg>
+        <span>보고서</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Log Sheet -->
+  <div class="overlay" id="logOverlay">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="logSheetTitle">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="logSheetTitle">봉사 시간 기록</h2>
+        <button class="icon-btn" data-close="logOverlay" aria-label="닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+      <div class="field">
+        <label for="logDate">날짜</label>
+        <input class="input" type="date" id="logDate">
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="logH">봉사 (시간)</label>
+          <input class="input" type="number" min="0" max="24" inputmode="numeric" id="logH" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="logM">봉사 (분)</label>
+          <input class="input" type="number" min="0" max="59" inputmode="numeric" id="logM" placeholder="0">
+        </div>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="logCreditM">자원 봉사 (분)</label>
+          <input class="input" type="number" min="0" max="1440" inputmode="numeric" id="logCreditM" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="logRv">재방문 수</label>
+          <input class="input" type="number" min="0" max="99" inputmode="numeric" id="logRv" placeholder="0">
+        </div>
+      </div>
+      <div class="field">
+        <label for="logMemo">메모</label>
+        <textarea class="textarea" id="logMemo" placeholder="예: 전시대 봉사, 전화 봉사, 구역 방문 등"></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn danger compact" id="logDeleteBtn" style="display:none;">삭제</button>
+        <button class="btn primary" id="logSaveBtn">저장</button>
+      </div>
+      <div class="confirm-bar" id="logConfirmBar">
+        <span>이 기록을 삭제할까요?</span>
+        <div style="display:flex; gap:6px;">
+          <button class="mini-btn" id="logDeleteCancel">취소</button>
+          <button class="mini-btn primary" style="background:var(--red); color:#fff;" id="logDeleteConfirm">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visit Sheet -->
+  <div class="overlay" id="visitOverlay">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="visitSheetTitle">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="visitSheetTitle">재방문 추가</h2>
+        <button class="icon-btn" data-close="visitOverlay" aria-label="닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+      <div class="field">
+        <label>구분</label>
+        <div class="seg two" id="visitTypeSeg">
+          <button type="button" class="active" data-vtype="rv">재방문</button>
+          <button type="button" data-vtype="study">성서 연구</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="visitName">이름 / 호칭</label>
+        <input class="input" type="text" id="visitName" placeholder="예: 302호 집주인, 김 선생님">
+      </div>
+      <div class="field">
+        <label for="visitInfo">주소 · 연락처 (선택)</label>
+        <input class="input" type="text" id="visitInfo" placeholder="예: ㅇㅇ빌라 302호">
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="visitLastDate">최근 방문일</label>
+          <input class="input" type="date" id="visitLastDate">
+        </div>
+        <div class="field">
+          <label for="visitNextDate">다음 약속일</label>
+          <input class="input" type="date" id="visitNextDate">
+        </div>
+      </div>
+      <div class="field">
+        <label for="visitMemo">대화 내용 · 다음 질문</label>
+        <textarea class="textarea" id="visitMemo" placeholder="예: 지난번에 '희망' 주제 이야기, 다음에 영상 함께 보기"></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn danger compact" id="visitDeleteBtn" style="display:none;">삭제</button>
+        <button class="btn primary" id="visitSaveBtn">저장</button>
+      </div>
+      <div class="confirm-bar" id="visitConfirmBar">
+        <span>이 연락처를 삭제할까요?</span>
+        <div style="display:flex; gap:6px;">
+          <button class="mini-btn" id="visitDeleteCancel">취소</button>
+          <button class="mini-btn primary" style="background:var(--red); color:#fff;" id="visitDeleteConfirm">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Template Sheet -->
+  <div class="overlay" id="templateOverlay">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="templateTitle">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="templateTitle">보고 문구 양식 수정</h2>
+        <button class="icon-btn" data-close="templateOverlay" aria-label="닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+      <div class="field">
+        <label for="templateInput">기본 양식 (매달 자동 적용)</label>
+        <textarea class="textarea" id="templateInput" rows="6"></textarea>
+      </div>
+      <p class="hint-line" style="margin-top:0; margin-bottom:14px; line-height:1.6;">
+        사용 가능한 변수:<br>
+        {연} {월} {봉사시간} {봉사시간2} {성서연구} {성서연구2} {자원봉사} {자원봉사괄호} {비고} {이름} {구분} {참여}
+      </p>
+      <div class="btn-row">
+        <button class="btn compact" id="templateResetBtn" type="button">기본값 복원</button>
+        <button class="btn primary" id="templateSaveBtn" type="button">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Sheet -->
+  <div class="overlay" id="settingsOverlay">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="settingsTitle">설정</h2>
+        <button class="icon-btn" data-close="settingsOverlay" aria-label="닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+      <div class="field">
+        <label for="setName">보고서 이름</label>
+        <input class="input" type="text" id="setName" placeholder="전도인">
+      </div>
+      <div class="field">
+        <label>봉사 직분 / 구분</label>
+        <div class="seg" id="roleSeg">
+          <button type="button" data-role="publisher">전도인</button>
+          <button type="button" data-role="aux_pioneer">보조 파이오니아</button>
+          <button type="button" data-role="reg_pioneer">정규 파이오니아</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="setGoal">월 개인 목표 (시간, 0이면 표시 안 함)</label>
+        <input class="input" type="number" min="0" max="200" inputmode="numeric" id="setGoal" placeholder="0">
+      </div>
+      <div class="form-row">
+        <div>
+          <span class="form-label">남은 분 다음 달 이월</span>
+          <span class="form-hint">1시간 미만 잔여 분을 다음 달로 넘겨서 계산</span>
+        </div>
+        <button class="switch" id="setCarrySwitch" type="button" role="switch" aria-checked="true"></button>
+      </div>
+      <div class="btn-row" style="margin-top:16px;">
+        <button class="btn primary" id="settingsSaveBtn">저장</button>
+      </div>
+      <p style="text-align:center; font-size:12px; color:var(--faint); margin-top:14px;">제작 · 전윤상</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const ROLE_LABEL = {
+        publisher: '전도인',
+        aux_pioneer: '보조 파이오니아',
+        reg_pioneer: '정규 파이오니아'
+      };
+      const ROLE_DEFAULT_GOAL = {
+        publisher: 0,
+        aux_pioneer: 30,
+        reg_pioneer: 50
+      };
+
+      const today = new Date();
+      let viewYear = today.getFullYear();
+      let viewMonth = today.getMonth() + 1;
+      let activeTab = 'home';
+      let visitFilter = 'all';
+      let editingLogId = null;
+      let editingVisitId = null;
+      let timerFromSave = false;
+      let timerInterval = null;
+      let toastTimer = null;
+
+      // ---------- Storage helpers (per-item keys, never write defaults on load) ----------
+      function safeGet(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {}
+      }
+
+      function safeRemove(key) {
+        try {
+          localStorage.removeItem(key);
+        } catch (e) {}
+      }
+
+      function getProfile() {
+        return Object.assign(
+          { name: '전도인', role: 'publisher', goalHours: 0, carryOver: true },
+          safeGet('fs_profile', {})
+        );
+      }
+
+      function getTimer() {
+        return Object.assign(
+          { running: false, startedAt: null, elapsedMs: 0 },
+          safeGet('fs_timer', {})
+        );
+      }
+
+      function getAllLogs() {
+        const list = [];
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('fs_log:')) {
+              const item = safeGet(k, null);
+              if (item && item.id) list.push(item);
+            }
+          }
+        } catch (e) {}
+        return list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+      }
+
+      function getAllVisits() {
+        const list = [];
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('fs_visit:')) {
+              const item = safeGet(k, null);
+              if (item && item.id) list.push(item);
+            }
+          }
+        } catch (e) {}
+        return list.sort((a, b) => {
+          const an = a.nextDate || '9999-99-99';
+          const bn = b.nextDate || '9999-99-99';
+          if (an !== bn) return an.localeCompare(bn);
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+      }
+
+      function getMonthKey(y, m) {
+        return `${y}-${String(m).padStart(2, '0')}`;
+      }
+
+      function getPrevMonthKey(y, m) {
+        let py = y, pm = m - 1;
+        if (pm < 1) { pm = 12; py--; }
+        return getMonthKey(py, pm);
+      }
+
+      function toDateStr(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function formatHM(totalMins) {
+        const h = Math.floor(totalMins / 60);
+        const m = totalMins % 60;
+        if (h > 0 && m > 0) return `${h}시간 ${m}분`;
+        if (h > 0) return `${h}시간`;
+        return `${m}분`;
+      }
+
+      function formatClock(ms) {
+        const sec = Math.max(0, Math.floor(ms / 1000));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function getCarryInMinutes(y, m, allLogs) {
+        const profile = getProfile();
+        if (!profile.carryOver) return 0;
+        const prevKey = getPrevMonthKey(y, m);
+        const prevMins = allLogs
+          .filter(l => (l.date || '').startsWith(prevKey))
+          .reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+        return prevMins % 60;
+      }
+
+      function getReportMeta(mk) {
+        return safeGet(`fs_report:${mk}`, null);
+      }
+
+      function saveReportMeta(mk, patch) {
+        const cur = getReportMeta(mk) || {};
+        safeSet(`fs_report:${mk}`, Object.assign({}, cur, patch));
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      // ---------- Navigation ----------
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        document.querySelectorAll('.view').forEach(v => {
+          v.classList.toggle('active', v.id === `view-${tab}`);
+        });
+        try { sessionStorage.setItem('fs_active_tab', tab); } catch (e) {}
+        render();
+      }
+
+      // ---------- Sheets ----------
+      function openOverlay(id) {
+        document.getElementById(id).classList.add('open');
+      }
+
+      function closeOverlay(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      function openLogSheet(log, prefillMinutes) {
+        editingLogId = log ? log.id : null;
+        timerFromSave = !!prefillMinutes && !log;
+        document.getElementById('logSheetTitle').textContent = log ? '기록 수정' : '봉사 시간 기록';
+        document.getElementById('logDate').value = log ? log.date : toDateStr(new Date());
+        const minsTotal = log ? (Number(log.minutes) || 0) : (prefillMinutes || 0);
+        document.getElementById('logH').value = minsTotal ? Math.floor(minsTotal / 60) : '';
+        document.getElementById('logM').value = minsTotal ? (minsTotal % 60) : '';
+        document.getElementById('logCreditM').value = log && log.creditMinutes ? log.creditMinutes : '';
+        document.getElementById('logRv').value = log && log.rv ? log.rv : '';
+        document.getElementById('logMemo').value = log ? (log.memo || '') : '';
+        document.getElementById('logDeleteBtn').style.display = log ? 'inline-flex' : 'none';
+        document.getElementById('logConfirmBar').classList.remove('open');
+        openOverlay('logOverlay');
+      }
+
+      function openVisitSheet(visit) {
+        editingVisitId = visit ? visit.id : null;
+        document.getElementById('visitSheetTitle').textContent = visit ? '재방문 수정' : '재방문 추가';
+        const vtype = visit ? visit.type : (visitFilter === 'study' ? 'study' : 'rv');
+        document.querySelectorAll('#visitTypeSeg button').forEach(b => {
+          b.classList.toggle('active', b.dataset.vtype === vtype);
+        });
+        document.getElementById('visitName').value = visit ? (visit.name || '') : '';
+        document.getElementById('visitInfo').value = visit ? (visit.info || '') : '';
+        document.getElementById('visitLastDate').value = visit ? (visit.lastDate || '') : toDateStr(new Date());
+        document.getElementById('visitNextDate').value = visit ? (visit.nextDate || '') : '';
+        document.getElementById('visitMemo').value = visit ? (visit.memo || '') : '';
+        document.getElementById('visitDeleteBtn').style.display = visit ? 'inline-flex' : 'none';
+        document.getElementById('visitConfirmBar').classList.remove('open');
+        openOverlay('visitOverlay');
+      }
+
+      function openSettingsSheet() {
+        const p = getProfile();
+        document.getElementById('setName').value = p.name || '';
+        document.querySelectorAll('#roleSeg button').forEach(b => {
+          b.classList.toggle('active', b.dataset.role === p.role);
+        });
+        document.getElementById('setGoal').value = p.goalHours || 0;
+        const sw = document.getElementById('setCarrySwitch');
+        sw.classList.toggle('on', !!p.carryOver);
+        sw.setAttribute('aria-checked', p.carryOver ? 'true' : 'false');
+        openOverlay('settingsOverlay');
+      }
+
+      // ---------- Timer ----------
+      function getTimerElapsedMs(t) {
+        return (t.elapsedMs || 0) + (t.running && t.startedAt ? Math.max(0, Date.now() - t.startedAt) : 0);
+      }
+
+      function updateTimerUI() {
+        const t = getTimer();
+        const ms = getTimerElapsedMs(t);
+        document.getElementById('timerClock').textContent = formatClock(ms);
+        const badge = document.getElementById('timerBadge');
+        const toggleLabel = document.getElementById('timerToggleLabel');
+        const toggleIcon = document.querySelector('#timerToggleBtn svg use');
+        const saveBtn = document.getElementById('timerSaveBtn');
+        const resetBtn = document.getElementById('timerResetBtn');
+
+        if (t.running) {
+          badge.textContent = '측정 중';
+          badge.classList.add('live');
+          toggleLabel.textContent = '일시정지';
+          toggleIcon.setAttribute('href', '#glyph-pause');
+        } else {
+          badge.textContent = ms > 0 ? '일시정지' : '대기 중';
+          badge.classList.remove('live');
+          toggleLabel.textContent = ms > 0 ? '계속' : '시작';
+          toggleIcon.setAttribute('href', '#glyph-play');
+        }
+        saveBtn.disabled = ms < 60000 && ms === 0;
+        resetBtn.disabled = ms === 0 && !t.running;
+      }
+
+      function syncTimerInterval() {
+        clearInterval(timerInterval);
+        const t = getTimer();
+        if (t.running) {
+          timerInterval = setInterval(updateTimerUI, 1000);
+        }
+        updateTimerUI();
+      }
+
+      // ---------- Visit badge helper ----------
+      function getDueBadge(nextDate) {
+        if (!nextDate) return null;
+        const todayStr = toDateStr(new Date());
+        if (nextDate < todayStr) return { text: '지남', cls: 'overdue' };
+        if (nextDate === todayStr) return { text: '오늘', cls: 'due' };
+        return { text: nextDate.slice(5).replace('-', '/'), cls: '' };
+      }
+
+      const DEFAULT_REPORT_TEMPLATE = [
+        '[{연}년 {월}월 봉사 보고]',
+        '봉사 시간 | {봉사시간} 시간',
+        '성서 연구 | {성서연구} 건',
+        '자원 봉사 | {자원봉사} ({자원봉사괄호}) 시간'
+      ].join('\n');
+
+      function pad2(n) {
+        return String(Math.max(0, Number(n) || 0)).padStart(2, '0');
+      }
+
+      function getReportTemplate() {
+        const saved = safeGet('fs_report_template', null);
+        return (typeof saved === 'string' && saved.trim()) ? saved : DEFAULT_REPORT_TEMPLATE;
+      }
+
+      // ---------- Report text builder ----------
+      function buildReportText(mk, data) {
+        const p = getProfile();
+        const [y, m] = mk.split('-');
+        const tpl = getReportTemplate();
+        const map = {
+          '{연}': y,
+          '{월}': String(Number(m)),
+          '{이름}': p.name || '전도인',
+          '{구분}': ROLE_LABEL[p.role] || '전도인',
+          '{참여}': data.participated ? '예' : '아니오',
+          '{봉사시간}': String(data.reportHours),
+          '{봉사시간2}': pad2(data.reportHours),
+          '{성서연구}': String(data.studies),
+          '{성서연구2}': pad2(data.studies),
+          '{자원봉사}': String(data.creditHours),
+          '{자원봉사괄호}': String(data.volSub),
+          '{비고}': (data.note || '').trim()
+        };
+        let out = tpl;
+        Object.keys(map).forEach(k => {
+          out = out.split(k).join(map[k]);
+        });
+        if (!tpl.includes('{비고}') && data.note && data.note.trim()) {
+          out += `\n비고 | ${data.note.trim()}`;
+        }
+        return out;
+      }
+
+      // ---------- Render ----------
+      function render() {
+        const mk = getMonthKey(viewYear, viewMonth);
+        document.getElementById('monthLabel').textContent = `${viewYear}년 ${viewMonth}월`;
+
+        const profile = getProfile();
+        const allLogs = getAllLogs();
+        const allVisits = getAllVisits();
+        const monthLogs = allLogs.filter(l => (l.date || '').startsWith(mk));
+        const reportMeta = getReportMeta(mk) || {};
+
+        const rawMins = monthLogs.reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+        const carryIn = getCarryInMinutes(viewYear, viewMonth, allLogs);
+        const totalMins = rawMins + carryIn;
+        const carryOut = profile.carryOver ? (totalMins % 60) : 0;
+        const totalCreditMins = monthLogs.reduce((s, l) => s + (Number(l.creditMinutes) || 0), 0);
+        const totalRvLogs = monthLogs.reduce((s, l) => s + (Number(l.rv) || 0), 0);
+
+        const autoStudies = allVisits.filter(v => v.type === 'study').length;
+        const rvCount = allVisits.filter(v => v.type === 'rv').length;
+        const reportStudies = typeof reportMeta.studies === 'number' ? reportMeta.studies : autoStudies;
+        const participated = typeof reportMeta.participated === 'boolean'
+          ? reportMeta.participated
+          : (rawMins > 0 || totalCreditMins > 0 || reportStudies > 0);
+
+        // Hero
+        document.getElementById('heroRole').textContent = ROLE_LABEL[profile.role] || '전도인';
+        document.getElementById('heroStatus').textContent = reportMeta.sentAt ? '보고 완료' : (participated ? '참여 중' : '이번 달 기록');
+        document.getElementById('heroHours').textContent = Math.floor(totalMins / 60);
+        document.getElementById('heroMins').textContent = totalMins % 60;
+        document.getElementById('heroStudies').textContent = `${autoStudies}건`;
+        document.getElementById('heroRvs').textContent = `${rvCount}건`;
+        document.getElementById('heroCredit').textContent = formatHM(totalCreditMins);
+
+        const goalMins = (Number(profile.goalHours) || 0) * 60;
+        const heroTrack = document.getElementById('heroTrack');
+        const heroSub = document.getElementById('heroSub');
+        if (goalMins > 0) {
+          const pct = Math.min(100, Math.round((totalMins / goalMins) * 100));
+          heroTrack.style.display = 'block';
+          document.getElementById('heroFill').style.width = `${pct}%`;
+          const remain = Math.max(0, goalMins - totalMins);
+          heroSub.textContent = remain > 0
+            ? `목표 ${profile.goalHours}시간 중 ${pct}% · 남은 시간 ${formatHM(remain)}`
+            : `목표 ${profile.goalHours}시간 달성! (${pct}%)`;
+        } else {
+          heroTrack.style.display = 'none';
+          heroSub.textContent = profile.role === 'publisher'
+            ? '전도인은 참여 여부와 성서 연구 수만 보고하면 돼요'
+            : '설정에서 월 목표 시간을 지정할 수 있어요';
+        }
+
+        const heroCarry = document.getElementById('heroCarry');
+        if (profile.carryOver && (carryIn > 0 || carryOut > 0)) {
+          heroCarry.style.display = 'block';
+          heroCarry.textContent = `지난달 이월 +${carryIn}분 · 다음 달 이월 예정 ${carryOut}분`;
+        } else {
+          heroCarry.style.display = 'none';
+        }
+
+        // Upcoming visits (Home)
+        const upcomingEl = document.getElementById('upcomingVisitsList');
+        const upcoming = allVisits.slice(0, 4);
+        if (upcoming.length === 0) {
+          upcomingEl.innerHTML = `<div class="empty">아직 등록된 재방문·연구가 없어요</div>`;
+        } else {
+          upcomingEl.innerHTML = '';
+          upcoming.forEach(v => {
+            const btn = document.createElement('button');
+            btn.className = 'row';
+            const badge = getDueBadge(v.nextDate);
+            btn.innerHTML = `
+              <div class="row-main">
+                <div class="row-title">
+                  <span>${escapeHtml(v.name || '이름 없음')}</span>
+                  ${v.type === 'study' ? '<span class="tag study">연구</span>' : '<span class="tag">재방문</span>'}
+                </div>
+                <div class="row-sub">${escapeHtml(v.memo || v.info || '메모 없음')}</div>
+              </div>
+              <div class="row-right">
+                ${badge ? `<span class="tag ${badge.cls}">${badge.text}</span>` : ''}
+              </div>
+            `;
+            btn.addEventListener('click', () => openVisitSheet(v));
+            upcomingEl.appendChild(btn);
+          });
+        }
+
+        // Recent logs (Home)
+        const recentEl = document.getElementById('recentLogsList');
+        const recent = monthLogs.slice(0, 5);
+        if (recent.length === 0) {
+          recentEl.innerHTML = `<div class="empty">이번 달 기록이 없어요. 타이머를 켜거나 시간을 추가해 보세요.</div>`;
+        } else {
+          recentEl.innerHTML = '';
+          recent.forEach(l => recentEl.appendChild(createLogRow(l)));
+        }
+
+        // Logs view
+        document.getElementById('logSumHours').textContent = formatHM(rawMins);
+        document.getElementById('logSumCredit').textContent = formatHM(totalCreditMins);
+        document.getElementById('logSumRv').textContent = `${totalRvLogs}회`;
+        document.getElementById('logSumCount').textContent = `${monthLogs.length}건`;
+
+        const allLogsEl = document.getElementById('allLogsList');
+        if (monthLogs.length === 0) {
+          allLogsEl.innerHTML = `<div class="empty">${viewMonth}월 봉사 기록이 아직 없어요</div>`;
+        } else {
+          allLogsEl.innerHTML = '';
+          let lastDate = '';
+          monthLogs.forEach(l => {
+            if (l.date !== lastDate) {
+              lastDate = l.date;
+              const dh = document.createElement('div');
+              dh.className = 'date-head';
+              dh.textContent = l.date;
+              allLogsEl.appendChild(dh);
+            }
+            allLogsEl.appendChild(createLogRow(l));
+          });
+        }
+
+        // Visits view
+        document.querySelectorAll('#visitFilters .chip').forEach(c => {
+          c.classList.toggle('active', c.dataset.vfilter === visitFilter);
+        });
+        const filteredVisits = allVisits.filter(v => visitFilter === 'all' ? true : v.type === visitFilter);
+        const allVisitsEl = document.getElementById('allVisitsList');
+        if (filteredVisits.length === 0) {
+          allVisitsEl.innerHTML = `<div class="empty">등록된 ${visitFilter === 'study' ? '성서 연구' : '재방문'}가 없어요</div>`;
+        } else {
+          allVisitsEl.innerHTML = '';
+          filteredVisits.forEach(v => {
+            const wrap = document.createElement('div');
+            wrap.className = 'visit-card-item';
+            const badge = getDueBadge(v.nextDate);
+            const row = document.createElement('button');
+            row.className = 'row';
+            row.innerHTML = `
+              <div class="row-main">
+                <div class="row-title">
+                  <span>${escapeHtml(v.name || '이름 없음')}</span>
+                  ${v.type === 'study' ? '<span class="tag study">성서 연구</span>' : '<span class="tag">재방문</span>'}
+                  ${badge ? `<span class="tag ${badge.cls}">${badge.text}</span>` : ''}
+                </div>
+                <div class="row-sub">${escapeHtml(v.info ? v.info + (v.memo ? ' · ' + v.memo : '') : (v.memo || '메모 없음'))}</div>
+              </div>
+              <div class="row-right">
+                <span class="row-meta">${v.lastDate ? '최근 ' + v.lastDate.slice(5).replace('-', '/') : ''}</span>
+              </div>
+            `;
+            row.addEventListener('click', () => openVisitSheet(v));
+
+            const actions = document.createElement('div');
+            actions.className = 'visit-actions';
+            const visitedBtn = document.createElement('button');
+            visitedBtn.className = 'mini-btn';
+            visitedBtn.textContent = '오늘 방문 체크';
+            visitedBtn.addEventListener('click', () => {
+              const updated = Object.assign({}, v, { lastDate: toDateStr(new Date()) });
+              safeSet(`fs_visit:${v.id}`, updated);
+              showToast(`${v.name} 방문일을 오늘로 기록했어요`);
+              render();
+            });
+            const editBtn = document.createElement('button');
+            editBtn.className = 'mini-btn';
+            editBtn.textContent = '수정';
+            editBtn.addEventListener('click', () => openVisitSheet(v));
+            actions.appendChild(visitedBtn);
+            actions.appendChild(editBtn);
+
+            wrap.appendChild(row);
+            wrap.appendChild(actions);
+            allVisitsEl.appendChild(wrap);
+          });
+        }
+
+        // Report view
+        const partBtn = document.getElementById('reportParticipatedBtn');
+        partBtn.classList.toggle('checked', participated);
+        partBtn.setAttribute('aria-pressed', participated ? 'true' : 'false');
+        document.getElementById('reportStudyCount').textContent = reportStudies;
+        document.getElementById('reportStudyHint').textContent = typeof reportMeta.studies === 'number'
+          ? `직접 입력됨 (목록 기준 ${autoStudies}건)`
+          : `목록의 성서 연구 수로 자동 집계`;
+
+        const reportHours = Math.floor(totalMins / 60);
+        const autoCreditHours = Math.floor(totalCreditMins / 60);
+        const creditHours = typeof reportMeta.creditHours === 'number' ? reportMeta.creditHours : 0;
+        const volSub = typeof reportMeta.volSub === 'number' ? reportMeta.volSub : autoCreditHours;
+        const maxAllowed = Math.max(0, 55 - reportHours);
+        document.getElementById('reportHoursRow').style.display = 'flex';
+        document.getElementById('reportCreditRow').style.display = 'flex';
+        document.getElementById('reportHoursVal').textContent = `${reportHours}시간` + (totalMins % 60 ? ` (잔여 ${totalMins % 60}분)` : '');
+        document.getElementById('reportCreditVal').textContent = `${creditHours}`;
+        document.getElementById('reportCreditHint').textContent = profile.role === 'reg_pioneer'
+          ? `합산 55시간 한도 · 최대 ${maxAllowed}시간 보고 가능`
+          : '원하는 보고 시간 직접 입력 (정규 합산 55시간 한도)';
+        document.getElementById('reportVolSubCount').textContent = volSub;
+        document.getElementById('reportVolSubHint').textContent = typeof reportMeta.volSub === 'number'
+          ? `직접 입력됨 (기록 기준 ${autoCreditHours}시간)`
+          : '괄호 () 안에 표시 · 기록에서 자동 집계';
+
+        const noteInput = document.getElementById('reportNoteInput');
+        if (document.activeElement !== noteInput) {
+          noteInput.value = reportMeta.note || '';
+        }
+
+        const sentTag = document.getElementById('reportSentTag');
+        const markSentBtn = document.getElementById('markSentBtn');
+        if (reportMeta.sentAt) {
+          sentTag.style.display = 'inline-block';
+          sentTag.className = 'tag done';
+          sentTag.textContent = '제출 완료';
+          markSentBtn.textContent = '제출 취소';
+        } else {
+          sentTag.style.display = 'none';
+          markSentBtn.textContent = '제출 표시';
+        }
+
+        const autoText = buildReportText(mk, {
+          participated,
+          studies: reportStudies,
+          reportHours,
+          creditHours,
+          volSub,
+          note: reportMeta.note || ''
+        });
+        const hasCustom = typeof reportMeta.customText === 'string';
+        document.getElementById('resetCustomTextBtn').style.display = hasCustom ? 'inline-flex' : 'none';
+        const previewEl = document.getElementById('reportPreview');
+        if (document.activeElement !== previewEl) {
+          previewEl.value = hasCustom ? reportMeta.customText : autoText;
+        }
+
+        updateTimerUI();
+      }
+
+      function createLogRow(l) {
+        const btn = document.createElement('button');
+        btn.className = 'row';
+        const extras = [];
+        if (l.creditMinutes > 0) extras.push(`자원봉사 ${formatHM(l.creditMinutes)}`);
+        if (l.rv > 0) extras.push(`재방문 ${l.rv}`);
+        btn.innerHTML = `
+          <div class="row-main">
+            <div class="row-title">
+              <span>${escapeHtml(l.memo || '봉사 활동')}</span>
+            </div>
+            <div class="row-sub">${escapeHtml(l.date)}${extras.length ? ' · ' + extras.join(' · ') : ''}</div>
+          </div>
+          <div class="row-right">
+            <span class="row-val">${formatHM(Number(l.minutes) || 0)}</span>
+          </div>
+        `;
+        btn.addEventListener('click', () => openLogSheet(l));
+        return btn;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, ch => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[ch]);
+      }
+
+      // ---------- Events ----------
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        viewMonth--;
+        if (viewMonth < 1) { viewMonth = 12; viewYear--; }
+        render();
+      });
+
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        viewMonth++;
+        if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+        render();
+      });
+
+      document.getElementById('settingsBtn').addEventListener('click', openSettingsSheet);
+
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll('[data-go-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.filter) visitFilter = btn.dataset.filter;
+          switchTab(btn.dataset.goTab);
+        });
+      });
+
+      document.querySelectorAll('#visitFilters .chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          visitFilter = btn.dataset.vfilter;
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => closeOverlay(btn.dataset.close));
+      });
+
+      document.querySelectorAll('.overlay').forEach(ov => {
+        ov.addEventListener('click', (e) => {
+          if (e.target === ov) closeOverlay(ov.id);
+        });
+      });
+
+      // Timer actions
+      document.getElementById('timerToggleBtn').addEventListener('click', () => {
+        const t = getTimer();
+        if (t.running) {
+          const next = { running: false, startedAt: null, elapsedMs: getTimerElapsedMs(t) };
+          safeSet('fs_timer', next);
+        } else {
+          const next = { running: true, startedAt: Date.now(), elapsedMs: t.elapsedMs || 0 };
+          safeSet('fs_timer', next);
+        }
+        syncTimerInterval();
+      });
+
+      document.getElementById('timerResetBtn').addEventListener('click', () => {
+        safeRemove('fs_timer');
+        syncTimerInterval();
+        showToast('타이머를 초기화했어요');
+      });
+
+      document.getElementById('timerSaveBtn').addEventListener('click', () => {
+        const t = getTimer();
+        const ms = getTimerElapsedMs(t);
+        const mins = Math.max(1, Math.round(ms / 60000));
+        if (t.running) {
+          safeSet('fs_timer', { running: false, startedAt: null, elapsedMs: ms });
+          syncTimerInterval();
+        }
+        openLogSheet(null, mins);
+      });
+
+      // Log buttons
+      document.getElementById('quickAddLogBtn').addEventListener('click', () => openLogSheet(null, 0));
+      document.getElementById('logsAddBtn').addEventListener('click', () => openLogSheet(null, 0));
+
+      document.getElementById('logSaveBtn').addEventListener('click', () => {
+        const date = document.getElementById('logDate').value || toDateStr(new Date());
+        const h = Math.max(0, Number(document.getElementById('logH').value) || 0);
+        const m = Math.max(0, Number(document.getElementById('logM').value) || 0);
+        const totalMins = h * 60 + m;
+        const creditMinutes = Math.max(0, Number(document.getElementById('logCreditM').value) || 0);
+        const rv = Math.max(0, Number(document.getElementById('logRv').value) || 0);
+        const memo = document.getElementById('logMemo').value.trim();
+
+        if (totalMins === 0 && creditMinutes === 0 && rv === 0 && !memo) {
+          showToast('시간이나 메모를 입력해 주세요');
+          return;
+        }
+
+        const id = editingLogId || uid();
+        const item = { id, date, minutes: totalMins, creditMinutes, rv, memo, createdAt: Date.now() };
+        safeSet(`fs_log:${id}`, item);
+
+        if (timerFromSave) {
+          safeRemove('fs_timer');
+          timerFromSave = false;
+          syncTimerInterval();
+        }
+
+        closeOverlay('logOverlay');
+        showToast(editingLogId ? '기록을 수정했어요' : '봉사 시간을 저장했어요');
+        render();
+      });
+
+      document.getElementById('logDeleteBtn').addEventListener('click', () => {
+        document.getElementById('logConfirmBar').classList.add('open');
+      });
+      document.getElementById('logDeleteCancel').addEventListener('click', () => {
+        document.getElementById('logConfirmBar').classList.remove('open');
+      });
+      document.getElementById('logDeleteConfirm').addEventListener('click', () => {
+        if (editingLogId) safeRemove(`fs_log:${editingLogId}`);
+        closeOverlay('logOverlay');
+        showToast('기록을 삭제했어요');
+        render();
+      });
+
+      // Visit buttons
+      document.getElementById('visitsAddBtn').addEventListener('click', () => openVisitSheet(null));
+
+      document.querySelectorAll('#visitTypeSeg button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#visitTypeSeg button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      document.getElementById('visitSaveBtn').addEventListener('click', () => {
+        const activeTypeBtn = document.querySelector('#visitTypeSeg button.active');
+        const type = activeTypeBtn ? activeTypeBtn.dataset.vtype : 'rv';
+        const name = document.getElementById('visitName').value.trim();
+        const info = document.getElementById('visitInfo').value.trim();
+        const lastDate = document.getElementById('visitLastDate').value || '';
+        const nextDate = document.getElementById('visitNextDate').value || '';
+        const memo = document.getElementById('visitMemo').value.trim();
+
+        if (!name) {
+          showToast('이름이나 호칭을 입력해 주세요');
+          return;
+        }
+
+        const id = editingVisitId || uid();
+        safeSet(`fs_visit:${id}`, { id, type, name, info, lastDate, nextDate, memo, createdAt: Date.now() });
+        closeOverlay('visitOverlay');
+        showToast(editingVisitId ? '수정했어요' : '추가했어요');
+        render();
+      });
+
+      document.getElementById('visitDeleteBtn').addEventListener('click', () => {
+        document.getElementById('visitConfirmBar').classList.add('open');
+      });
+      document.getElementById('visitDeleteCancel').addEventListener('click', () => {
+        document.getElementById('visitConfirmBar').classList.remove('open');
+      });
+      document.getElementById('visitDeleteConfirm').addEventListener('click', () => {
+        if (editingVisitId) safeRemove(`fs_visit:${editingVisitId}`);
+        closeOverlay('visitOverlay');
+        showToast('삭제했어요');
+        render();
+      });
+
+      // Report controls
+      document.getElementById('reportParticipatedBtn').addEventListener('click', () => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        const cur = document.getElementById('reportParticipatedBtn').classList.contains('checked');
+        saveReportMeta(mk, { participated: !cur });
+        render();
+      });
+
+      document.getElementById('studyMinusBtn').addEventListener('click', () => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        const cur = Number(document.getElementById('reportStudyCount').textContent) || 0;
+        saveReportMeta(mk, { studies: Math.max(0, cur - 1) });
+        render();
+      });
+
+      document.getElementById('studyPlusBtn').addEventListener('click', () => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        const cur = Number(document.getElementById('reportStudyCount').textContent) || 0;
+        saveReportMeta(mk, { studies: cur + 1 });
+        render();
+      });
+
+      document.getElementById('creditMinusBtn').addEventListener('click', () => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        const cur = Number(document.getElementById('reportCreditVal').textContent) || 0;
+        saveReportMeta(mk, { creditHours: Math.max(0, cur - 1) });
+        render();
+      });
+
+      document.getElementById('creditPlusBtn').addEventListener('click', () => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        const cur = Number(document.getElementById('reportCreditVal').textContent) || 0;
+        saveReportMeta(mk, { creditHours: cur + 1 });
+        render();
+      });
+
+      document.getElementById('volSubMinusBtn').addEventListener('click', () => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        const cur = Number(document.getElementById('reportVolSubCount').textContent) || 0;
+        saveReportMeta(mk, { volSub: Math.max(0, cur - 1) });
+        render();
+      });
+
+      document.getElementById('volSubPlusBtn').addEventListener('click', () => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        const cur = Number(document.getElementById('reportVolSubCount').textContent) || 0;
+        saveReportMeta(mk, { volSub: cur + 1 });
+        render();
+      });
+
+      document.getElementById('reportPreview').addEventListener('input', (e) => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        saveReportMeta(mk, { customText: e.target.value });
+        document.getElementById('resetCustomTextBtn').style.display = 'inline-flex';
+      });
+
+      document.getElementById('resetCustomTextBtn').addEventListener('click', () => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        saveReportMeta(mk, { customText: undefined });
+        const meta = getReportMeta(mk) || {};
+        delete meta.customText;
+        safeSet(`fs_report:${mk}`, meta);
+        showToast('양식 자동 문구로 되돌렸어요');
+        render();
+      });
+
+      document.getElementById('openTemplateBtn').addEventListener('click', () => {
+        document.getElementById('templateInput').value = getReportTemplate();
+        openOverlay('templateOverlay');
+      });
+
+      document.getElementById('templateResetBtn').addEventListener('click', () => {
+        document.getElementById('templateInput').value = DEFAULT_REPORT_TEMPLATE;
+      });
+
+      document.getElementById('templateSaveBtn').addEventListener('click', () => {
+        const val = document.getElementById('templateInput').value;
+        if (!val.trim()) {
+          safeRemove('fs_report_template');
+        } else {
+          safeSet('fs_report_template', val);
+        }
+        closeOverlay('templateOverlay');
+        showToast('보고 양식을 저장했어요');
+        render();
+      });
+
+      document.getElementById('reportNoteInput').addEventListener('input', (e) => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        saveReportMeta(mk, { note: e.target.value });
+        render();
+      });
+
+      document.getElementById('copyReportBtn').addEventListener('click', () => {
+        const el = document.getElementById('reportPreview');
+        try {
+          el.focus();
+          el.select();
+          el.setSelectionRange(0, el.value.length);
+          showToast('선택됐어요. 복사해서 붙여 넣으세요.');
+        } catch (e) {
+          showToast('문구를 길게 눌러 복사해 주세요');
+        }
+      });
+
+      document.getElementById('markSentBtn').addEventListener('click', () => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        const meta = getReportMeta(mk) || {};
+        if (meta.sentAt) {
+          saveReportMeta(mk, { sentAt: null });
+          showToast('제출 표시를 취소했어요');
+        } else {
+          saveReportMeta(mk, { sentAt: Date.now() });
+          showToast('제출 완료로 표시했어요');
+        }
+        render();
+      });
+
+      // Settings controls
+      document.querySelectorAll('#roleSeg button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#roleSeg button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const curGoal = Number(document.getElementById('setGoal').value) || 0;
+          if (curGoal === 0 || curGoal === 30 || curGoal === 50) {
+            document.getElementById('setGoal').value = ROLE_DEFAULT_GOAL[btn.dataset.role];
+          }
+        });
+      });
+
+      document.getElementById('setCarrySwitch').addEventListener('click', function () {
+        const on = !this.classList.contains('on');
+        this.classList.toggle('on', on);
+        this.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+
+      document.getElementById('settingsSaveBtn').addEventListener('click', () => {
+        const activeRoleBtn = document.querySelector('#roleSeg button.active');
+        const role = activeRoleBtn ? activeRoleBtn.dataset.role : 'publisher';
+        const name = document.getElementById('setName').value.trim() || '전도인';
+        const goalHours = Math.max(0, Number(document.getElementById('setGoal').value) || 0);
+        const carryOver = document.getElementById('setCarrySwitch').classList.contains('on');
+        safeSet('fs_profile', { name, role, goalHours, carryOver });
+        closeOverlay('settingsOverlay');
+        showToast('설정을 저장했어요');
+        render();
+      });
+
+      // Restore tab (device-local sessionStorage)
+      try {
+        const savedTab = sessionStorage.getItem('fs_active_tab');
+        if (savedTab && document.getElementById(`view-${savedTab}`)) {
+          activeTab = savedTab;
+          document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === savedTab));
+          document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${savedTab}`));
+        }
+      } catch (e) {}
+
+      syncTimerInterval();
+      render();
+    })();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

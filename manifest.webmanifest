@@ -1,0 +1,18 @@
+{
+  "name": "봉사 보고",
+  "short_name": "봉사 보고",
+  "description": "봉사 시간 타이머, 재방문·성서 연구 관리, 월별 보고 문구 정리",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101114",
+  "theme_color": "#0F3D3E",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
