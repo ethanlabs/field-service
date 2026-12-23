@@ -1255,6 +1255,26 @@
           </div>
 <p class="hint-line">문구를 탭해서 바로 고칠 수 있어요. 길게 누르거나 전체 선택 후 복사해 붙여 넣으세요.</p>
         </div>
+
+        <div class="card" id="serviceYearCard">
+          <div class="card-head">
+            <span class="section-title" id="syTitle">봉사 연도 요약</span>
+            <span class="tag" id="syRange">-</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
+            <div style="background:var(--fill); border-radius:var(--radius-part); padding:12px 14px;">
+              <div style="font-size:12px; color:var(--quiet); font-weight:600; margin-bottom:4px;">전체 시간</div>
+              <div id="syTotal" style="font-size:17px; font-weight:700;">0시간 0분</div>
+            </div>
+            <div style="background:var(--fill); border-radius:var(--radius-part); padding:12px 14px;">
+              <div style="font-size:12px; color:var(--quiet); font-weight:600; margin-bottom:4px;">평균 시간</div>
+              <div id="syAvg" style="font-size:17px; font-weight:700;">0시간 0분</div>
+              <div id="syAvgSub" style="font-size:11px; color:var(--quiet); margin-top:2px;">기록 있는 달 기준</div>
+            </div>
+          </div>
+          <div style="font-size:13px; font-weight:600; color:var(--quiet); margin-bottom:6px;">매월 시간 (일반 봉사)</div>
+          <div class="list" id="syMonthList"></div>
+        </div>
       </div>
     </section>
 
@@ -2068,6 +2088,73 @@
         if (document.activeElement !== previewEl) {
           previewEl.value = hasCustom ? reportMeta.customText : autoText;
         }
+
+        // Service Year Summary (Sep -> next Aug, regular service minutes only, avg across active months)
+        const syStartYear = viewMonth >= 9 ? viewYear : viewYear - 1;
+        const syLabelYear = syStartYear + 1;
+        document.getElementById('syTitle').textContent = `${syLabelYear} 봉사 연도`;
+        document.getElementById('syRange').textContent = `${syStartYear}.9 ~ ${syLabelYear}.8`;
+
+        const syMonths = [];
+        let syTotalMins = 0;
+        let syActiveCount = 0;
+        for (let i = 0; i < 12; i++) {
+          const m = ((8 + i) % 12) + 1; // 9,10,11,12,1,2,3,4,5,6,7,8
+          const y = m >= 9 ? syStartYear : syLabelYear;
+          const key = getMonthKey(y, m);
+          const mins = allLogs
+            .filter(l => l.date && l.date.startsWith(key))
+            .reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+          syTotalMins += mins;
+          if (mins > 0) syActiveCount++;
+          syMonths.push({ y, m, key, mins });
+        }
+
+        const syAvgMins = syActiveCount > 0 ? Math.round(syTotalMins / syActiveCount) : 0;
+        document.getElementById('syTotal').textContent = formatHM(syTotalMins);
+        document.getElementById('syAvg').textContent = formatHM(syAvgMins);
+        document.getElementById('syAvgSub').textContent = syActiveCount > 0
+          ? `기록 있는 ${syActiveCount}개월 평균`
+          : '기록 있는 달 없음';
+
+        const syListEl = document.getElementById('syMonthList');
+        syListEl.innerHTML = '';
+        syMonths.forEach(item => {
+          const isCurrent = item.key === mk;
+          const row = document.createElement('div');
+          row.className = 'row';
+          row.style.minHeight = '42px';
+          row.style.padding = '8px 10px';
+          if (isCurrent) {
+            row.style.background = 'var(--fill)';
+            row.style.borderRadius = 'var(--radius-part)';
+          }
+          const left = document.createElement('div');
+          left.className = 'row-main';
+          const title = document.createElement('div');
+          title.className = 'row-title';
+          title.style.fontSize = '14px';
+          title.textContent = `${item.y}년 ${item.m}월${isCurrent ? ' (현재)' : ''}`;
+          left.appendChild(title);
+
+          const right = document.createElement('div');
+          right.className = 'row-end';
+          const val = document.createElement('div');
+          val.className = 'row-val';
+          val.style.fontSize = '14px';
+          if (item.mins > 0) {
+            val.textContent = formatHM(item.mins);
+          } else {
+            val.textContent = '기록 없음';
+            val.style.fontWeight = '500';
+            val.style.color = 'var(--faint)';
+          }
+          right.appendChild(val);
+
+          row.appendChild(left);
+          row.appendChild(right);
+          syListEl.appendChild(row);
+        });
 
         updateTimerUI();
       }
