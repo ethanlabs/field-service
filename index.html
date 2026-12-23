@@ -1723,46 +1723,84 @@
         return { text: nextDate.slice(5).replace('-', '/'), cls: '' };
       }
 
-      const LEGACY_REPORT_TEMPLATE = [
-        '[{연}년 {월}월 봉사 보고]',
-        '봉사 시간 | {봉사시간} 시간',
-        '성서 연구 | {성서연구} 건',
-        '자원 봉사 | {자원봉사} ({자원봉사괄호}) 시간'
-      ].join('\n');
+      const LEGACY_REPORT_TEMPLATES = [
+        [
+          '[{연}년 {월}월 봉사 보고]',
+          '봉사 시간 | {봉사시간} 시간',
+          '성서 연구 | {성서연구} 건',
+          '자원 봉사 | {자원봉사} ({자원봉사괄호}) 시간'
+        ].join('\n'),
+        [
+          '{연}년 {월}월 봉사 보고',
+          '이름 : {이름}',
+          '',
+          '• 봉사 시간 : {봉사시간}시간',
+          '• 성서 연구 : {성서연구}건',
+          '• 자원 봉사 : {자원봉사} ({자원봉사괄호})시간'
+        ].join('\n')
+      ];
 
-      const DEFAULT_REPORT_TEMPLATE = [
-        '{연}년 {월}월 봉사 보고',
-        '이름 : {이름}',
-        '',
-        '• 봉사 시간 : {봉사시간}시간',
-        '• 성서 연구 : {성서연구}건',
-        '• 자원 봉사 : {자원봉사} ({자원봉사괄호})시간'
-      ].join('\n');
+      const DEFAULT_REPORT_TEMPLATES = {
+        reg_pioneer: [
+          '{연}년 {월}월 봉사 보고',
+          '이름 : {이름}',
+          '',
+          '• 봉사 시간 : {봉사시간}시간',
+          '• 성서 연구 : {성서연구}건',
+          '• 자원 봉사 : {자원봉사} ({자원봉사괄호})시간'
+        ].join('\n'),
+        aux_pioneer: [
+          '{연}년 {월}월 봉사 보고',
+          '이름 : {이름}',
+          '',
+          '• 봉사 시간 : {봉사시간}시간',
+          '• 성서 연구 : {성서연구}건'
+        ].join('\n'),
+        publisher: [
+          '{연}년 {월}월 봉사 보고',
+          '이름 : {이름}',
+          '',
+          '• 봉사 참여 : {참여체크}',
+          '• 성서 연구 : {성서연구}건'
+        ].join('\n')
+      };
+
+      function getDefaultReportTemplate(role) {
+        return DEFAULT_REPORT_TEMPLATES[role] || DEFAULT_REPORT_TEMPLATES.publisher;
+      }
 
       function pad2(n) {
         return String(Math.max(0, Number(n) || 0)).padStart(2, '0');
       }
 
-      function getReportTemplate() {
-        const saved = safeGet('fs_report_template', null);
-        if (typeof saved === 'string' && saved.trim()) {
-          if (saved.trim() === LEGACY_REPORT_TEMPLATE) return DEFAULT_REPORT_TEMPLATE;
-          return saved;
+      function getReportTemplate(role) {
+        const r = role || getProfile().role || 'publisher';
+        const roleSaved = safeGet(`fs_report_template:${r}`, null);
+        if (typeof roleSaved === 'string' && roleSaved.trim()) {
+          return roleSaved;
         }
-        return DEFAULT_REPORT_TEMPLATE;
+        const legacySaved = safeGet('fs_report_template', null);
+        if (typeof legacySaved === 'string' && legacySaved.trim()) {
+          if (LEGACY_REPORT_TEMPLATES.includes(legacySaved.trim())) {
+            return getDefaultReportTemplate(r);
+          }
+          return legacySaved;
+        }
+        return getDefaultReportTemplate(r);
       }
 
       // ---------- Report text builder ----------
       function buildReportText(mk, data) {
         const p = getProfile();
         const [y, m] = mk.split('-');
-        const tpl = getReportTemplate();
+        const tpl = getReportTemplate(p.role);
         const map = {
           '{연}': y,
           '{월}': String(Number(m)),
           '{이름}': p.name || '전도인',
           '{구분}': ROLE_LABEL[p.role] || '전도인',
           '{참여}': data.participated ? '예' : '아니오',
+          '{참여체크}': data.participated ? '☑' : '☐',
           '{봉사시간}': String(data.reportHours),
           '{봉사시간2}': pad2(data.reportHours),
           '{성서연구}': String(data.studies),
@@ -2281,15 +2319,17 @@
       });
 
       document.getElementById('templateResetBtn').addEventListener('click', () => {
-        document.getElementById('templateInput').value = DEFAULT_REPORT_TEMPLATE;
+        document.getElementById('templateInput').value = getDefaultReportTemplate(getProfile().role);
       });
 
       document.getElementById('templateSaveBtn').addEventListener('click', () => {
+        const r = getProfile().role || 'publisher';
         const val = document.getElementById('templateInput').value;
         if (!val.trim()) {
+          safeRemove(`fs_report_template:${r}`);
           safeRemove('fs_report_template');
         } else {
-          safeSet('fs_report_template', val);
+          safeSet(`fs_report_template:${r}`, val);
         }
         closeOverlay('templateOverlay');
         showToast('보고 양식을 저장했어요');
