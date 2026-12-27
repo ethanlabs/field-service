@@ -1295,10 +1295,10 @@
           </div>
           <textarea class="textarea preview-box" id="reportPreview" rows="6" style="user-select:text; -webkit-user-select:text; width:100%; border:0; font-family:inherit; resize:vertical;"></textarea>
           <div class="btn-row">
-            <button class="btn primary" id="copyReportBtn">문구 전체 선택</button>
+            <button class="btn primary" id="copyReportBtn">문구 복사</button>
             <button class="btn" id="markSentBtn">제출 표시</button>
           </div>
-<p class="hint-line">문구를 탭해서 바로 고칠 수 있어요. 길게 누르거나 전체 선택 후 복사해 붙여 넣으세요.</p>
+<p class="hint-line">문구를 탭해서 바로 고칠 수 있어요. '문구 복사'를 눌러 카톡에 그대로 붙여 넣으세요.</p>
         </div>
 
         <div class="card" id="serviceYearCard">
@@ -1565,6 +1565,7 @@
       let timerFromSave = false;
       let timerInterval = null;
       let toastTimer = null;
+      let copyBtnResetTimer = null;
 
       // ---------- Storage helpers (per-item keys, never write defaults on load) ----------
       function safeGet(key, fallback) {
@@ -1707,6 +1708,63 @@
         el.classList.add('show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      // ---------- Clipboard helpers (3-step fallback) ----------
+      function fallbackExecCopy(text, sourceEl) {
+        let ta = null;
+        let ok = false;
+        try {
+          ta = document.createElement('textarea');
+          ta.value = text;
+          ta.readOnly = true;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          ta.style.fontSize = '16px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          if (typeof ta.setSelectionRange === 'function') ta.setSelectionRange(0, text.length);
+          ok = Boolean(document.execCommand('copy'));
+        } catch (e) {
+          ok = false;
+        } finally {
+          if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+        }
+        return ok;
+      }
+
+      function copyTextToClipboard(text, sourceEl) {
+        return new Promise((resolve) => {
+          const selectOnly = () => {
+            try {
+              if (sourceEl) {
+                sourceEl.focus();
+                sourceEl.select();
+                if (typeof sourceEl.setSelectionRange === 'function') {
+                  sourceEl.setSelectionRange(0, sourceEl.value.length);
+                }
+              }
+            } catch (e) {}
+            resolve(false);
+          };
+          const tryExecCopy = () => {
+            if (fallbackExecCopy(text, sourceEl)) resolve(true);
+            else selectOnly();
+          };
+          try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              navigator.clipboard.writeText(text).then(() => resolve(true), tryExecCopy);
+            } else {
+              tryExecCopy();
+            }
+          } catch (e) {
+            tryExecCopy();
+          }
+        });
       }
 
       // ---------- Navigation ----------
@@ -2600,15 +2658,25 @@
       });
 
       document.getElementById('copyReportBtn').addEventListener('click', () => {
+        const btn = document.getElementById('copyReportBtn');
         const el = document.getElementById('reportPreview');
-        try {
-          el.focus();
-          el.select();
-          el.setSelectionRange(0, el.value.length);
-          showToast('선택됐어요. 복사해서 붙여 넣으세요.');
-        } catch (e) {
-          showToast('문구를 길게 눌러 복사해 주세요');
+        const text = el.value || '';
+        if (!text.trim()) {
+          showToast('복사할 문구가 없어요');
+          return;
         }
+        copyTextToClipboard(text, el).then((copied) => {
+          if (copied) {
+            showToast('복사됐어요! 카톡에 붙여 넣으세요.');
+            btn.textContent = '복사됨 ✓';
+            clearTimeout(copyBtnResetTimer);
+            copyBtnResetTimer = setTimeout(() => {
+              btn.textContent = '문구 복사';
+            }, 1800);
+          } else {
+            showToast('선택됐어요. 길게 눌러 복사해 주세요.');
+          }
+        });
       });
 
       document.getElementById('markSentBtn').addEventListener('click', () => {
