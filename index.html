@@ -633,6 +633,20 @@
       font-weight: 600;
     }
 
+    .auto-reset-btn {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--key);
+      padding: 0 4px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      margin-top: -8px;
+    }
+
     .form-notice {
       display: flex;
       align-items: center;
@@ -1242,6 +1256,7 @@
             <div>
               <span class="form-label">자원 봉사 · 고려받을 임명 시간</span>
               <span class="form-hint" id="reportCreditHint">원하는 시간 직접 입력 (55시간 합산 기준)</span>
+              <button class="auto-reset-btn" id="creditAutoBtn" type="button" style="display:none;">자동으로 되돌리기</button>
               <span class="form-hint warn" id="reportCreditWarn" style="display:none;"></span>
             </div>
             <div class="stepper">
@@ -1255,6 +1270,7 @@
             <div>
               <span class="form-label">전체 자원 봉사 시간</span>
               <span class="form-hint" id="reportVolSubHint">괄호 () 안에 표시 · 승인된 임명 기록 자동 집계</span>
+              <button class="auto-reset-btn" id="volSubAutoBtn" type="button" style="display:none;">자동으로 되돌리기</button>
             </div>
             <div class="stepper">
               <button id="volSubMinusBtn" aria-label="감소"><svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-minus"></use></svg></button>
@@ -1663,6 +1679,19 @@
       function saveReportMeta(mk, patch) {
         const cur = getReportMeta(mk) || {};
         safeSet(`fs_report:${mk}`, Object.assign({}, cur, patch));
+      }
+
+      // 자원 봉사 기록이 바뀐 달은 수동 덮어쓰기 값(volSub·creditHours)을 지워 자동 집계로 되돌린다
+      function clearManualCredit(mk) {
+        if (!mk) return;
+        const meta = getReportMeta(mk);
+        if (!meta || typeof meta !== 'object') return;
+        const hasVolSub = Object.prototype.hasOwnProperty.call(meta, 'volSub');
+        const hasCredit = Object.prototype.hasOwnProperty.call(meta, 'creditHours');
+        if (!hasVolSub && !hasCredit) return;
+        delete meta.volSub;
+        delete meta.creditHours;
+        safeSet(`fs_report:${mk}`, meta);
       }
 
       function showToast(msg) {
@@ -2087,17 +2116,20 @@
         const autoCreditHours = Math.floor(totalCreditMins / 60);
         const isRegPioneer = profile.role === 'reg_pioneer';
         const maxAllowed = Math.max(0, 55 - reportHours);
-        const creditHoursStored = typeof reportMeta.creditHours === 'number' ? reportMeta.creditHours : 0;
+        const creditManual = typeof reportMeta.creditHours === 'number';
+        const volSubManual = typeof reportMeta.volSub === 'number';
+        const creditHoursStored = creditManual ? reportMeta.creditHours : autoCreditHours;
         const creditHours = isRegPioneer ? Math.min(creditHoursStored, maxAllowed) : creditHoursStored;
-        const volSub = typeof reportMeta.volSub === 'number' ? reportMeta.volSub : autoCreditHours;
+        const volSub = volSubManual ? reportMeta.volSub : autoCreditHours;
         document.getElementById('reportHoursRow').style.display = 'flex';
         document.getElementById('reportCreditRow').style.display = 'flex';
         document.getElementById('reportHoursVal').textContent = `${reportHours}시간` + (totalMins % 60 ? ` (잔여 ${totalMins % 60}분)` : '');
         document.getElementById('reportFieldWarn').style.display = (reportHours === 0 && rawMins === 0) ? 'flex' : 'none';
         document.getElementById('reportCreditVal').textContent = `${creditHours}`;
         document.getElementById('reportCreditHint').textContent = isRegPioneer
-          ? `합산 55시간 한도 (이월 불가)`
-          : '원하는 보고 시간 직접 입력 (정규 합산 55시간 한도)';
+          ? (creditManual ? `직접 입력됨 (기록 기준 ${autoCreditHours}시간) · 합산 55시간 한도 (이월 불가)` : `합산 55시간 한도 (이월 불가)`)
+          : (creditManual ? `직접 입력됨 (기록 기준 ${autoCreditHours}시간) · 정규 합산 55시간 한도` : '기록 기준 자동 집계 (정규 합산 55시간 한도)');
+        document.getElementById('creditAutoBtn').style.display = creditManual ? 'inline-flex' : 'none';
         const creditWarnEl = document.getElementById('reportCreditWarn');
         let creditWarnText = '';
         if (isRegPioneer) {
@@ -2112,9 +2144,10 @@
         creditWarnEl.textContent = creditWarnText;
         creditWarnEl.style.display = creditWarnText ? 'block' : 'none';
         document.getElementById('reportVolSubCount').textContent = volSub;
-        document.getElementById('reportVolSubHint').textContent = typeof reportMeta.volSub === 'number'
+        document.getElementById('reportVolSubHint').textContent = volSubManual
           ? `직접 입력됨 (기록 기준 ${autoCreditHours}시간)`
           : '괄호 () 안에 표시 · 승인된 임명 기록 자동 집계';
+        document.getElementById('volSubAutoBtn').style.display = volSubManual ? 'inline-flex' : 'none';
 
         const noteInput = document.getElementById('reportNoteInput');
         if (document.activeElement !== noteInput) {
@@ -2337,8 +2370,17 @@
         }
 
         const id = editingLogId || uid();
+        const prevLog = editingLogId ? safeGet(`fs_log:${editingLogId}`, null) : null;
         const item = { id, date, minutes: totalMins, creditMinutes, rv, memo, createdAt: Date.now() };
         safeSet(`fs_log:${id}`, item);
+
+        // 자원 봉사 기록을 추가·수정하면 그 달의 수동 값(volSub·creditHours)을 지워 자동 집계로 되돌린다
+        if (prevLog && Number(prevLog.creditMinutes) > 0) {
+          clearManualCredit((prevLog.date || '').slice(0, 7));
+        }
+        if (creditMinutes > 0) {
+          clearManualCredit((date || '').slice(0, 7));
+        }
 
         if (timerFromSave) {
           safeRemove('fs_timer');
@@ -2358,7 +2400,13 @@
         document.getElementById('logConfirmBar').classList.remove('open');
       });
       document.getElementById('logDeleteConfirm').addEventListener('click', () => {
-        if (editingLogId) safeRemove(`fs_log:${editingLogId}`);
+        if (editingLogId) {
+          const prevLog = safeGet(`fs_log:${editingLogId}`, null);
+          if (prevLog && Number(prevLog.creditMinutes) > 0) {
+            clearManualCredit((prevLog.date || '').slice(0, 7));
+          }
+          safeRemove(`fs_log:${editingLogId}`);
+        }
         closeOverlay('logOverlay');
         showToast('기록을 삭제했어요');
         render();
@@ -2465,6 +2513,26 @@
         const mk = getMonthKey(viewYear, viewMonth);
         const cur = Number(document.getElementById('reportVolSubCount').textContent) || 0;
         saveReportMeta(mk, { volSub: cur + 1 });
+        render();
+      });
+
+      document.getElementById('creditAutoBtn').addEventListener('click', () => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        const meta = getReportMeta(mk) || {};
+        if (Object.prototype.hasOwnProperty.call(meta, 'creditHours')) {
+          delete meta.creditHours;
+          safeSet(`fs_report:${mk}`, meta);
+        }
+        render();
+      });
+
+      document.getElementById('volSubAutoBtn').addEventListener('click', () => {
+        const mk = getMonthKey(viewYear, viewMonth);
+        const meta = getReportMeta(mk) || {};
+        if (Object.prototype.hasOwnProperty.call(meta, 'volSub')) {
+          delete meta.volSub;
+          safeSet(`fs_report:${mk}`, meta);
+        }
         render();
       });
 
