@@ -1500,6 +1500,13 @@
           <button type="button" data-role="reg_pioneer">정규 파이오니아</button>
         </div>
       </div>
+      <div class="field" id="auxGoalField" style="display:none;">
+        <label>보조 파이오니아 목표 시간</label>
+        <div class="seg two" id="auxGoalSeg">
+          <button type="button" data-goal="15">15시간</button>
+          <button type="button" data-goal="30">30시간</button>
+        </div>
+      </div>
       <div class="field">
         <label for="setGoal">월 개인 목표 (시간, 0이면 표시 안 함)</label>
         <input class="input" type="number" min="0" max="200" inputmode="numeric" id="setGoal" placeholder="0">
@@ -1757,6 +1764,16 @@
         openOverlay('visitOverlay');
       }
 
+      function syncAuxGoalUI(role, goal) {
+        const field = document.getElementById('auxGoalField');
+        const isAux = role === 'aux_pioneer';
+        field.style.display = isAux ? '' : 'none';
+        const g = Number(goal) || 0;
+        document.querySelectorAll('#auxGoalSeg button').forEach(b => {
+          b.classList.toggle('active', isAux && Number(b.dataset.goal) === g);
+        });
+      }
+
       function openSettingsSheet() {
         const p = getProfile();
         document.getElementById('setName').value = p.name || '';
@@ -1767,6 +1784,7 @@
         const sw = document.getElementById('setCarrySwitch');
         sw.classList.toggle('on', !!p.carryOver);
         sw.setAttribute('aria-checked', p.carryOver ? 'true' : 'false');
+        syncAuxGoalUI(p.role, p.goalHours || 0);
         openOverlay('settingsOverlay');
       }
 
@@ -2612,10 +2630,26 @@
           document.querySelectorAll('#roleSeg button').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           const curGoal = Number(document.getElementById('setGoal').value) || 0;
-          if (curGoal === 0 || curGoal === 30 || curGoal === 50) {
+          if (curGoal === 0 || curGoal === 15 || curGoal === 30 || curGoal === 50) {
             document.getElementById('setGoal').value = ROLE_DEFAULT_GOAL[btn.dataset.role];
           }
+          syncAuxGoalUI(btn.dataset.role, Number(document.getElementById('setGoal').value) || 0);
         });
+      });
+
+      document.querySelectorAll('#auxGoalSeg button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#auxGoalSeg button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('setGoal').value = btn.dataset.goal;
+        });
+      });
+
+      document.getElementById('setGoal').addEventListener('input', function () {
+        const activeRoleBtn = document.querySelector('#roleSeg button.active');
+        if (activeRoleBtn && activeRoleBtn.dataset.role === 'aux_pioneer') {
+          syncAuxGoalUI('aux_pioneer', Number(this.value) || 0);
+        }
       });
 
       document.getElementById('setCarrySwitch').addEventListener('click', function () {
