@@ -1317,7 +1317,7 @@
               <div id="syAvgSub" style="font-size:11px; color:var(--quiet); margin-top:2px;">기록 있는 달 기준</div>
             </div>
           </div>
-          <div style="font-size:13px; font-weight:600; color:var(--quiet); margin-bottom:6px;">매월 시간 (일반 봉사)</div>
+          <div style="font-size:13px; font-weight:600; color:var(--quiet); margin-bottom:6px;">매월 시간 (임명 시간 포함)</div>
           <div class="list" id="syMonthList"></div>
         </div>
       </div>
@@ -2257,7 +2257,7 @@
           previewEl.value = hasCustom ? reportMeta.customText : autoText;
         }
 
-        // Service Year Summary (Sep -> next Aug, regular service minutes only, avg across active months)
+        // Service Year Summary (Sep -> next Aug, regular service + credited appointment hours, avg across active months)
         const syStartYear = viewMonth >= 9 ? viewYear : viewYear - 1;
         const syLabelYear = syStartYear + 1;
         document.getElementById('syTitle').textContent = `${syLabelYear} 봉사 연도`;
@@ -2270,12 +2270,20 @@
           const m = ((8 + i) % 12) + 1; // 9,10,11,12,1,2,3,4,5,6,7,8
           const y = m >= 9 ? syStartYear : syLabelYear;
           const key = getMonthKey(y, m);
-          const mins = allLogs
-            .filter(l => l.date && l.date.startsWith(key))
-            .reduce((s, l) => s + (Number(l.minutes) || 0), 0);
-          syTotalMins += mins;
-          if (mins > 0) syActiveCount++;
-          syMonths.push({ y, m, key, mins });
+          const monthLogs = allLogs.filter(l => l.date && l.date.startsWith(key));
+          const fieldMins = monthLogs.reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+          const autoCreditMins = monthLogs.reduce((s, l) => s + (Number(l.creditMinutes) || 0), 0);
+          const monthMeta = getReportMeta(key) || {};
+          const monthAutoCreditHours = Math.floor(autoCreditMins / 60);
+          const monthCreditStored = typeof monthMeta.creditHours === 'number' ? monthMeta.creditHours : monthAutoCreditHours;
+          const monthReportHours = Math.floor(fieldMins / 60);
+          const monthMaxAllowed = Math.max(0, 55 - monthReportHours);
+          const monthCreditHours = isRegPioneer ? Math.min(monthCreditStored, monthMaxAllowed) : monthCreditStored;
+          const creditMins = monthCreditHours * 60;
+          const totalMins = fieldMins + creditMins;
+          syTotalMins += totalMins;
+          if (totalMins > 0) syActiveCount++;
+          syMonths.push({ y, m, key, mins: totalMins, fieldMins, creditHours: monthCreditHours });
         }
 
         const syAvgMins = syActiveCount > 0 ? Math.round(syTotalMins / syActiveCount) : 0;
@@ -2304,6 +2312,14 @@
           title.style.fontSize = '14px';
           title.textContent = `${item.y}년 ${item.m}월${isCurrent ? ' (현재)' : ''}`;
           left.appendChild(title);
+          if (item.creditHours > 0) {
+            const sub = document.createElement('div');
+            sub.className = 'row-sub';
+            sub.style.fontSize = '11px';
+            sub.style.color = 'var(--quiet)';
+            sub.textContent = `일반 ${formatHM(item.fieldMins)} + 임명 ${item.creditHours}시간`;
+            left.appendChild(sub);
+          }
 
           const right = document.createElement('div');
           right.className = 'row-end';
