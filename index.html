@@ -628,6 +628,32 @@
       margin-top: 2px;
     }
 
+    .form-hint.warn {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .form-notice {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--amber);
+      background: var(--amber-soft);
+      border-radius: var(--radius-part);
+      padding: 9px 12px;
+      margin: 0 0 8px;
+    }
+
+    .field-note {
+      display: block;
+      font-size: 11px;
+      color: var(--quiet);
+      margin-top: 4px;
+    }
+
     .check-btn {
       width: 26px;
       height: 26px;
@@ -1204,16 +1230,19 @@
 
           <div class="form-row" id="reportHoursRow">
             <div>
-              <span class="form-label">봉사 시간</span>
+              <span class="form-label">봉사 시간 (야외 봉사)</span>
               <span class="form-hint" id="reportHoursHint">기록에서 자동 집계</span>
             </div>
             <strong id="reportHoursVal">0시간</strong>
           </div>
 
+          <p class="form-notice" id="reportFieldWarn" style="display:none;">매달 야외 봉사에도 시간을 바쳐야 합니다</p>
+
           <div class="form-row" id="reportCreditRow">
             <div>
-              <span class="form-label">자원 봉사 (보고 시간)</span>
+              <span class="form-label">자원 봉사 · 고려받을 임명 시간</span>
               <span class="form-hint" id="reportCreditHint">원하는 시간 직접 입력 (55시간 합산 기준)</span>
+              <span class="form-hint warn" id="reportCreditWarn" style="display:none;"></span>
             </div>
             <div class="stepper">
               <button id="creditMinusBtn" aria-label="감소"><svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-minus"></use></svg></button>
@@ -1225,7 +1254,7 @@
           <div class="form-row">
             <div>
               <span class="form-label">전체 자원 봉사 시간</span>
-              <span class="form-hint" id="reportVolSubHint">괄호 () 안에 표시 · 기록에서 자동 집계</span>
+              <span class="form-hint" id="reportVolSubHint">괄호 () 안에 표시 · 승인된 임명 기록 자동 집계</span>
             </div>
             <div class="stepper">
               <button id="volSubMinusBtn" aria-label="감소"><svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-minus"></use></svg></button>
@@ -1332,6 +1361,7 @@
         <div class="field">
           <label for="logCreditM">자원 봉사 (분)</label>
           <input class="input" type="number" min="0" max="1440" inputmode="numeric" id="logCreditM" placeholder="0">
+          <span class="field-note">승인된 신권 임명 (건축·대회·LDC·베델 등)</span>
         </div>
         <div class="field">
           <label for="logRv">재방문 수</label>
@@ -1423,7 +1453,8 @@
       </div>
       <p class="hint-line" style="margin-top:0; margin-bottom:14px; line-height:1.6;">
         사용 가능한 변수:<br>
-        {연} {월} {봉사시간} {봉사시간2} {성서연구} {성서연구2} {자원봉사} {자원봉사괄호} {비고} {이름} {구분} {참여} {참여체크}
+        {연} {월} {봉사시간} {봉사시간2} {성서연구} {성서연구2} {자원봉사} {자원봉사괄호} {비고} {이름} {구분} {참여} {참여체크}<br>
+        비고는 보고서 탭의 '비고 (선택)'에 입력한 내용이 {비고} 자리에 표시돼요. 양식에 {비고}가 있어야 표시돼요.
       </p>
       <div class="btn-row">
         <button class="btn compact" id="templateResetBtn" type="button">기본값 복원</button>
@@ -1825,10 +1856,25 @@
       }
 
       // ---------- Report text builder ----------
+      function composeReportNote(data) {
+        return (data.note || '').trim();
+      }
+
+      function getReportHoursForMonth() {
+        const allLogs = getAllLogs();
+        const mk = getMonthKey(viewYear, viewMonth);
+        const rawMins = allLogs
+          .filter(l => (l.date || '').startsWith(mk))
+          .reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+        const carryIn = getCarryInMinutes(viewYear, viewMonth, allLogs);
+        return Math.floor((rawMins + carryIn) / 60);
+      }
+
       function buildReportText(mk, data) {
         const p = getProfile();
         const [y, m] = mk.split('-');
         const tpl = getReportTemplate(p.role);
+        const noteText = composeReportNote(data);
         const map = {
           '{연}': y,
           '{월}': String(Number(m)),
@@ -1842,15 +1888,12 @@
           '{성서연구2}': pad2(data.studies),
           '{자원봉사}': String(data.creditHours),
           '{자원봉사괄호}': String(data.volSub),
-          '{비고}': (data.note || '').trim()
+          '{비고}': noteText
         };
         let out = tpl;
         Object.keys(map).forEach(k => {
           out = out.split(k).join(map[k]);
         });
-        if (!tpl.includes('{비고}') && data.note && data.note.trim()) {
-          out += `\n비고 | ${data.note.trim()}`;
-        }
         return out;
       }
 
@@ -2042,20 +2085,36 @@
 
         const reportHours = Math.floor(totalMins / 60);
         const autoCreditHours = Math.floor(totalCreditMins / 60);
-        const creditHours = typeof reportMeta.creditHours === 'number' ? reportMeta.creditHours : 0;
-        const volSub = typeof reportMeta.volSub === 'number' ? reportMeta.volSub : autoCreditHours;
+        const isRegPioneer = profile.role === 'reg_pioneer';
         const maxAllowed = Math.max(0, 55 - reportHours);
+        const creditHoursStored = typeof reportMeta.creditHours === 'number' ? reportMeta.creditHours : 0;
+        const creditHours = isRegPioneer ? Math.min(creditHoursStored, maxAllowed) : creditHoursStored;
+        const volSub = typeof reportMeta.volSub === 'number' ? reportMeta.volSub : autoCreditHours;
         document.getElementById('reportHoursRow').style.display = 'flex';
         document.getElementById('reportCreditRow').style.display = 'flex';
         document.getElementById('reportHoursVal').textContent = `${reportHours}시간` + (totalMins % 60 ? ` (잔여 ${totalMins % 60}분)` : '');
+        document.getElementById('reportFieldWarn').style.display = (reportHours === 0 && rawMins === 0) ? 'flex' : 'none';
         document.getElementById('reportCreditVal').textContent = `${creditHours}`;
-        document.getElementById('reportCreditHint').textContent = profile.role === 'reg_pioneer'
-          ? `합산 55시간 한도 · 최대 ${maxAllowed}시간 보고 가능`
+        document.getElementById('reportCreditHint').textContent = isRegPioneer
+          ? `합산 55시간 한도 (이월 불가)`
           : '원하는 보고 시간 직접 입력 (정규 합산 55시간 한도)';
+        const creditWarnEl = document.getElementById('reportCreditWarn');
+        let creditWarnText = '';
+        if (isRegPioneer) {
+          const available = Math.max(volSub, autoCreditHours);
+          const leftover = Math.max(0, available - creditHours);
+          if (creditHoursStored > maxAllowed) {
+            creditWarnText = `한도 초과 · 최대 ${maxAllowed}시간까지만 계산돼요`;
+          } else if (leftover > 0) {
+            creditWarnText = `남는 ${leftover}시간 이월 불가 · 다음 달로 넘어가지 않아요`;
+          }
+        }
+        creditWarnEl.textContent = creditWarnText;
+        creditWarnEl.style.display = creditWarnText ? 'block' : 'none';
         document.getElementById('reportVolSubCount').textContent = volSub;
         document.getElementById('reportVolSubHint').textContent = typeof reportMeta.volSub === 'number'
           ? `직접 입력됨 (기록 기준 ${autoCreditHours}시간)`
-          : '괄호 () 안에 표시 · 기록에서 자동 집계';
+          : '괄호 () 안에 표시 · 승인된 임명 기록 자동 집계';
 
         const noteInput = document.getElementById('reportNoteInput');
         if (document.activeElement !== noteInput) {
@@ -2381,7 +2440,17 @@
       document.getElementById('creditPlusBtn').addEventListener('click', () => {
         const mk = getMonthKey(viewYear, viewMonth);
         const cur = Number(document.getElementById('reportCreditVal').textContent) || 0;
-        saveReportMeta(mk, { creditHours: cur + 1 });
+        const profile = getProfile();
+        if (profile.role === 'reg_pioneer') {
+          const maxAllowed = Math.max(0, 55 - getReportHoursForMonth());
+          if (cur >= maxAllowed) {
+            showToast(`합산 55시간 한도 · 최대 ${maxAllowed}시간까지 보고 가능해요`);
+            return;
+          }
+          saveReportMeta(mk, { creditHours: Math.min(cur + 1, maxAllowed) });
+        } else {
+          saveReportMeta(mk, { creditHours: cur + 1 });
+        }
         render();
       });
 
